@@ -1,4 +1,4 @@
-扎金花项目 README.md（中英双语）
+炸金花项目 README.md（中英双语）
 # Flush Gamblers Game (Zajinhua) C++ Group Project
 # 炸金花 C++ 小组项目
 ## 🪪 Group Members / 小组成员
