@@ -1,11 +1,14 @@
 #include <iostream>
 #include <string>
+#include <vector>
 #include "../Card/card.hh"
 #include "../Player/player.hh"
 #ifndef UI_H
 #define UI_H
 
 class UI {
+private:
+    static void clearScreen();
 public:
     // 1. 菜单与初始化
     static void showWelcome(); // 打印欢迎界面

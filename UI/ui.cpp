@@ -1,12 +1,59 @@
 #include "ui.hh"
-#include <iostream>
 using namespace std;
-static void showWelcome() {
-    const char* RESET = "\033[0m";      // 重置所有属性
-    const char* CYAN = "\033[1;36m";    // 高亮青色 (亮蓝绿)
-    const char* MAGENTA = "\033[1;35m";  // 高亮洋红 (亮紫粉)
-    const char* WHITE   = "\033[1;37m";
+const char* RESET = "\033[0m";
+const char* CYAN = "\033[1;36m";
+const char* MAGENTA = "\033[1;35m";
+const char* WHITE = "\033[1;37m";
+const char* GREEN = "\033[1;32m";
+const char* YELLOW = "\033[1;33m";
+const char* BLUE = "\033[1;34m";
+const char* RED = "\033[1;31m";
+const char* GRAY = "\033[90m";
 
+#define ANSI_RESET "\x1B[0m"
+#define ANSI_RED "\x1B[31m"
+#define ANSI_GREEN "\x1B[32m"
+#define ANSI_YELLOW "\x1B[33m"
+#define ANSI_BLUE "\x1B[34m"
+
+void UI::clearScreen() {
+    #ifdef _WIN32
+        system("cls"); // 如果是 Windows，执行 cls
+    #else
+        system("clear"); // 如果是 Linux/macOS，执行 clear
+    #endif
+}
+
+static std::string getRankString(Rank rank) {
+    switch (rank) {
+        case Rank::Ace: return "A";
+        case Rank::King: return "K";
+        case Rank::Queen: return "Q";
+        case Rank::Jack: return "J";
+        case Rank::Ten: return "10";
+        case Rank::Nine: return "9";
+        case Rank::Eight: return "8";
+        case Rank::Seven: return "7";
+        case Rank::Six: return "6";
+        case Rank::Five: return "5";
+        case Rank::Four: return "4";
+        case Rank::Three: return "3";
+        case Rank::Two: return "2";
+        default: return "?";
+    }
+}
+
+static std::string getSuitString(Suit suit) {
+    switch (suit) {
+        case Suit::Spades: return "♠";
+        case Suit::Hearts: return "♥";
+        case Suit::Diamonds: return "♦";
+        case Suit::Clubs: return "♣";
+        default: return "?";
+    }
+}
+
+static void UI::showWelcome() {
     cout << CYAN;
     cout << R"( ______  _      _    _   _____  _    _           _____            __  __  ____   _       ______  _____    _____)" << endl;
 
@@ -39,7 +86,7 @@ static void showWelcome() {
     cout << "Press any key to enter the game..." << endl;
 }
 
-static int showMainMenu(){
+static int UI::showMainMenu(){
     cout << "==========================================" << endl;
     cout << "             MAIN MENU                     " << endl;
     cout << "==========================================" << endl;
@@ -52,14 +99,69 @@ static int showMainMenu(){
     return choice;
 }
 
+static void UI::displayTable(const Player players[], int current_player_id, int pot){
+    clearScreen();
 
-int main() {
-    showWelcome();
-    int choice = showMainMenu();
-    if(choice == 1){
-        cout << "You selected Play." << endl;
-    }else if(choice == 2){
-        cout << "You selected Exit." << endl;
+    cout << YELLOW << "\n================================================" << RESET << endl;
+    cout << "        POKER TABLE | TOTAL POT: " << GREEN << pot << " CHIPS" << RESET << endl;
+    cout << YELLOW << "================================================" << RESET << endl;
+
+    for (int i = 0; i < 4; i++) {
+        cout << "PLAYER " << i+1 << " | " << CYAN << players[i].name << RESET;
+
+        if (i == current_player_id) {
+            cout << BLUE << " (CURRENT TURN ⚡)" << RESET;
+        }
+
+        if (players[i].is_folded) {
+            cout << GRAY << " (FOLDED ❌)" << RESET;
+        }
+
+        cout << "\nCHIPS: " << GREEN << players[i].chips << RESET << "\n" << endl;
     }
-    return 0;
+
+    cout << YELLOW << "================================================" << RESET << endl;
 }
+
+static void displayHandSelf(const Card hand[], bool show_all = true) {
+    const int CARDS_PER_HAND = 3;
+    std::vector<std::string> lines(7, "");
+
+    // 顶部标题框
+    std::cout << "\n==========================================\n";
+    std::cout << "              YOUR HAND\n";
+    std::cout << "==========================================\n";
+
+    for (int i = 0; i < CARDS_PER_HAND; i++) {
+        if (show_all) {
+            std::string r = getRankString(hand[i].rank);
+            std::string s = getSuitString(hand[i].suit);
+
+            lines[0] += "┌─────────┐ ";
+            lines[1] += (r == "10") ? "│ 10      │ " : "│ " + r + "       │ ";
+            lines[2] += "│         │ ";
+            lines[3] += "│    " + s + "    │ ";
+            lines[4] += "│         │ ";
+            lines[5] += (r == "10") ? "│      10 │ " : "│       " + r + " │ ";
+            lines[6] += "└─────────┘ ";
+        } else {
+            // 牌背面
+            lines[0] += "┌─────────┐ ";
+            lines[1] += "│ ░░░░░░░ │ ";
+            lines[2] += "│ ░░░░░░░ │ ";
+            lines[3] += "│ ░░░░░░░ │ ";
+            lines[4] += "│ ░░░░░░░ │ ";
+            lines[5] += "│ ░░░░░░░ │ ";
+            lines[6] += "└─────────┘ ";
+        }
+    }
+
+    // 输出牌
+    for (const auto& line : lines) {
+        std::cout << line << "\n";
+    }
+
+    // 底部框
+    std::cout << "==========================================\n\n";
+}
+
