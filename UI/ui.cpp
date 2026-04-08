@@ -165,3 +165,27 @@ static void displayHandSelf(const Card hand[], bool show_all = true) {
     std::cout << "==========================================\n\n";
 }
 
+static void UI::displayHandOpponent(int player_id, bool folded) {
+    std::cout << "Player " << player_id + 1 << ": ";
+    
+    if (folded) {
+        std::cout << ANSI_RED << "❌ Folded" << ANSI_RESET << std::endl;
+    } else {
+        // 显示3张背面朝上的牌
+        std::vector<std::string> lines(7, "");
+        
+        for (int i = 0; i < 3; i++) {
+            lines[0] += "┌─────────┐ ";
+            lines[1] += "│ ░░░░░░░ │ ";
+            lines[2] += "│ ░░░░░░░ │ ";
+            lines[3] += "│ ░░░░░░░ │ ";
+            lines[4] += "│ ░░░░░░░ │ ";
+            lines[5] += "│ ░░░░░░░ │ ";
+            lines[6] += "└─────────┘ ";
+        }
+        
+        for (const auto& line : lines) {
+            std::cout << line << std::endl;
+        }
+    }
+}
