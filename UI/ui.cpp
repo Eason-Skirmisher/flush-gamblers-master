@@ -1,30 +1,19 @@
 #include "ui.hh"
+#include <iostream>
+#include <vector>
+#include <limits> // 用于输入流缓冲区清空
 using namespace std;
-const char* RESET = "\033[0m";
-const char* CYAN = "\033[1;36m";
-const char* MAGENTA = "\033[1;35m";
-const char* WHITE = "\033[1;37m";
-const char* GREEN = "\033[1;32m";
-const char* YELLOW = "\033[1;33m";
-const char* BLUE = "\033[1;34m";
-const char* RED = "\033[1;31m";
-const char* GRAY = "\033[90m";
-
-#define ANSI_RESET "\x1B[0m"
-#define ANSI_RED "\x1B[31m"
-#define ANSI_GREEN "\x1B[32m"
-#define ANSI_YELLOW "\x1B[33m"
-#define ANSI_BLUE "\x1B[34m"
 
 void UI::clearScreen() {
     #ifdef _WIN32
-        system("cls"); // 如果是 Windows，执行 cls
+        system("cls");
     #else
-        system("clear"); // 如果是 Linux/macOS，执行 clear
+        system("clear");
     #endif
 }
 
-std::string getRankString(Rank rank) {
+// 私有化：获取点数字符串（对接2号cardToString前临时使用，后续可替换）
+std::string UI::getRankString(Rank rank) {
     switch (rank) {
         case Rank::Ace: return "A";
         case Rank::King: return "K";
@@ -43,7 +32,8 @@ std::string getRankString(Rank rank) {
     }
 }
 
-std::string getSuitString(Suit suit) {
+// 私有化：获取花色字符串（对接2号cardToString前临时使用，后续可替换）
+std::string UI::getSuitString(Suit suit) {
     switch (suit) {
         case Suit::Spades: return "♠";
         case Suit::Hearts: return "♥";
@@ -53,27 +43,21 @@ std::string getSuitString(Suit suit) {
     }
 }
 
+// 显示欢迎界面（修复：增加按键阻塞，避免直接跳过）
 void UI::showWelcome() {
-    cout << CYAN;
+    cout << ANSI_CYAN;
     cout << R"( ______  _      _    _   _____  _    _           _____            __  __  ____   _       ______  _____    _____)" << endl;
-
-    cout << MAGENTA;
+    cout << ANSI_MAGENTA;
     cout << R"(|  ____|| |    | |  | | / ____|| |  | |         / ____|    /\    |  \/  ||  _ \ | |     |  ____||  __ \  / ____|)" << endl;
-
-    cout << CYAN;
+    cout << ANSI_CYAN;
     cout << R"(| |__   | |    | |  | || (___  | |__| | ______ | |  __    /  \   | \  / || |_) || |     | |__   | |__) || (___  )" << endl;
-
-    cout << MAGENTA;
+    cout << ANSI_MAGENTA;
     cout << R"(|  __|  | |    | |  | | \___ \ |  __  ||______|| | |_ |  / /\ \  | |\/| ||  _ < | |     |  __|  |  _  /  \___ \ )" << endl;
-
-    cout << CYAN;
+    cout << ANSI_CYAN;
     cout << R"(| |     | |____| |__| | ____) || |  | |        | |__| | / ____ \ | |  | || |_) || |____ | |____ | | \ \  ____) |)" << endl;
-
-    cout << MAGENTA;
+    cout << ANSI_MAGENTA;
     cout << R"(|_|     |______|\____/ |_____/ |_|  |_|         \_____|/_/    \_\|_|  |_||____/ |______||______||_|  \_\|_____/ )" << endl;
-
-
-    cout << WHITE;
+    cout << ANSI_WHITE;
     cout << R"(                                          
                 __        
  _      _____  / /________  ____ ___  ___ 
@@ -81,12 +65,15 @@ void UI::showWelcome() {
 | |/ |/ /  __/ / /__/ /_/ / / / / / /  __/
 |__/|__/\___/_/\___/\____/_/ /_/ /_/\___/ 
                                           )" << endl;
-    cout << RESET << endl;
+    cout << ANSI_RESET << endl;
 
     cout << "Press any key to enter the game..." << endl;
+    cin.ignore(numeric_limits<streamsize>::max(), '\n'); // 清空缓冲区
+    cin.get(); // 阻塞等待按键
 }
 
-int UI::showMainMenu(){
+// 显示主菜单（纯白色，风格统一）
+int UI::showMainMenu() {
     cout << "==========================================" << endl;
     cout << "             MAIN MENU                     " << endl;
     cout << "==========================================" << endl;
@@ -94,48 +81,54 @@ int UI::showMainMenu(){
     cout << "             [2] Exit" << endl;
     cout << "==========================================" << endl;
     cout << "\nPlease select your choice: ";
+
     int choice;
-    cin >> choice;
+    // 鲁棒性优化：处理非数字输入
+    while (!(cin >> choice) || choice < 1 || choice > 2) {
+        cin.clear(); // 清除输入错误状态
+        cin.ignore(numeric_limits<streamsize>::max(), '\n'); // 清空缓冲区
+        cout << " Invalid input! Enter 1 or 2: ";
+    }
     return choice;
 }
 
-void UI::displayTable(const Player players[], int current_player_id, int pot){
+// 显示牌桌状态（扩展pot参数，颜色区分关键信息）
+void UI::displayTable(const Player players[], int current_player_id, int pot) {
     clearScreen();
 
-    cout << YELLOW << "\n================================================" << RESET << endl;
-    cout << "        POKER TABLE | TOTAL POT: " << GREEN << pot << " CHIPS" << RESET << endl;
-    cout << YELLOW << "================================================" << RESET << endl;
+    cout << ANSI_YELLOW << "\n================================================" << ANSI_RESET << endl;
+    cout << "        POKER TABLE | TOTAL POT: " << ANSI_GREEN << pot << " CHIPS" << ANSI_RESET << endl;
+    cout << ANSI_YELLOW << "================================================" << ANSI_RESET << endl;
 
-    for (int i = 0; i < 4; i++) {
-        cout << "PLAYER " << i+1 << " | " << CYAN << players[i].name << RESET;
+    for (int i = 0; i < TOTAL_PLAYERS; i++) { // 复用player.h的全局常量TOTAL_PLAYERS
+        cout << "PLAYER " << i+1 << " | " << ANSI_CYAN << players[i].name << ANSI_RESET;
 
         if (i == current_player_id) {
-            cout << BLUE << " (CURRENT TURN ⚡)" << RESET;
+            cout << ANSI_BLUE << " (CURRENT TURN ⚡)" << ANSI_RESET;
         }
-
         if (players[i].is_folded) {
-            cout << GRAY << " (FOLDED ❌)" << RESET;
+            cout << ANSI_GRAY << " (FOLDED ❌)" << ANSI_RESET;
         }
 
-        cout << "\nCHIPS: " << GREEN << players[i].chips << RESET << "\n" << endl;
+        cout << "\nCHIPS: " << ANSI_GREEN << players[i].chips << ANSI_RESET << "\n" << endl;
     }
 
-    cout << YELLOW << "================================================" << RESET << endl;
+    cout << ANSI_YELLOW << "================================================" << ANSI_RESET << endl;
 }
 
-void UI::displayHandSelf(const Card hand[], bool show_all = true) {
-    const int CARDS_PER_HAND = 3;
-    std::vector<std::string> lines(7, "");
+// 显示自己的手牌（复用CARDS_PER_HAND常量，纯白色，排版美观）
+void UI::displayHandSelf(const Card hand[], bool show_all) {
+    vector<string> lines(7, "");
 
     // 顶部标题框
-    std::cout << "\n==========================================\n";
-    std::cout << "              YOUR HAND\n";
-    std::cout << "==========================================\n";
+    cout << "\n==========================================\n";
+    cout << "              YOUR HAND\n";
+    cout << "==========================================\n";
 
-    for (int i = 0; i < CARDS_PER_HAND; i++) {
+    for (int i = 0; i < CARDS_PER_HAND; i++) { // 复用player.h的全局常量CARDS_PER_HAND
         if (show_all) {
-            std::string r = getRankString(hand[i].rank);
-            std::string s = getSuitString(hand[i].suit);
+            string r = getRankString(hand[i].rank);
+            string s = getSuitString(hand[i].suit);
 
             lines[0] += "┌─────────┐ ";
             lines[1] += (r == "10") ? "│ 10      │ " : "│ " + r + "       │ ";
@@ -158,23 +151,22 @@ void UI::displayHandSelf(const Card hand[], bool show_all = true) {
 
     // 输出牌
     for (const auto& line : lines) {
-        std::cout << line << "\n";
+        cout << line << "\n";
     }
-
     // 底部框
-    std::cout << "==========================================\n\n";
+    cout << "==========================================\n\n";
 }
 
+// 显示对手状态（仅显示弃牌/未弃牌，不显示牌面，风格统一）
 void UI::displayHandOpponent(int player_id, bool folded) {
-    std::cout << "Player " << player_id + 1 << ": ";
-    
+    cout << "Player " << player_id + 1 << ": ";
+
     if (folded) {
-        std::cout << ANSI_RED << "❌ Folded" << ANSI_RESET << std::endl;
+        cout << ANSI_RED << "❌ Folded" << ANSI_RESET << endl;
     } else {
         // 显示3张背面朝上的牌
-        std::vector<std::string> lines(7, "");
-        
-        for (int i = 0; i < 3; i++) {
+        vector<string> lines(7, "");
+        for (int i = 0; i < CARDS_PER_HAND; i++) { // 复用CARDS_PER_HAND常量
             lines[0] += "┌─────────┐ ";
             lines[1] += "│ ░░░░░░░ │ ";
             lines[2] += "│ ░░░░░░░ │ ";
@@ -183,13 +175,14 @@ void UI::displayHandOpponent(int player_id, bool folded) {
             lines[5] += "│ ░░░░░░░ │ ";
             lines[6] += "└─────────┘ ";
         }
-        
         for (const auto& line : lines) {
-            std::cout << line << std::endl;
+            cout << line << endl;
         }
     }
+    cout << endl;
 }
 
+// 获取玩家操作（鲁棒性优化，处理非数字输入，纯白色）
 int UI::getPlayerAction(int player_id, int min_bet, int player_chips) {
     int action;
 
@@ -204,16 +197,17 @@ int UI::getPlayerAction(int player_id, int min_bet, int player_chips) {
     cout << " 3. Raise" << endl;
     cout << "==========================================" << endl;
     cout << " Choose action: ";
-    cin >> action;
 
-    while (action < 1 || action > 3) {
+    // 鲁棒性优化：处理非数字+范围错误输入
+    while (!(cin >> action) || action < 1 || action > 3) {
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
         cout << " Invalid input! Enter 1-3: ";
-        cin >> action;
     }
-
     return action;
 }
 
+// 获取加注金额（鲁棒性优化，处理非数字+范围错误输入）
 int UI::getRaiseAmount(int min_raise, int max_raise) {
     int amount;
 
@@ -222,16 +216,17 @@ int UI::getRaiseAmount(int min_raise, int max_raise) {
     cout << "==========================================" << endl;
     cout << " Range: " << min_raise << " ~ " << max_raise << " chips" << endl;
     cout << " Enter amount: ";
-    cin >> amount;
 
-    while (amount < min_raise || amount > max_raise) {
+    // 鲁棒性优化：处理非数字+范围错误输入
+    while (!(cin >> amount) || amount < min_raise || amount > max_raise) {
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
         cout << " Invalid! Enter " << min_raise << "-" << max_raise << ": ";
-        cin >> amount;
     }
-
     return amount;
 }
 
+// 询问是否继续游戏（补充声明，鲁棒性优化，处理非y/n输入）
 bool UI::askContinue() {
     char choice;
 
@@ -239,12 +234,75 @@ bool UI::askContinue() {
     cout << "          CONTINUE THE GAME?" << endl;
     cout << "==========================================" << endl;
     cout << " Continue? (y/n): ";
-    cin >> choice;
 
-    while (choice != 'y' && choice != 'Y' && choice != 'n' && choice != 'N') {
+    // 鲁棒性优化：处理非y/n输入
+    while (!(cin >> choice) || (choice != 'y' && choice != 'Y' && choice != 'n' && choice != 'N')) {
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
         cout << " Invalid input! Enter y/n: ";
-        cin >> choice;
+    }
+    return (choice == 'y' || choice == 'Y');
+}
+
+// 开牌阶段显示所有人牌面（扩展pot参数，纯白色，排版美观）
+void UI::showShowdown(const Player players[], int winner_id, int pot) {
+    clearScreen();
+
+    cout << "\n==========================================\n";
+    cout << "               SHOWDOWN\n";
+    cout << "==========================================\n";
+    cout << " Pot: " << pot << " chips\n";
+    cout << "==========================================\n\n";
+
+    // 显示所有玩家手牌
+    for (int i = 0; i < TOTAL_PLAYERS; i++) { // 复用TOTAL_PLAYERS常量
+        cout << "PLAYER " << i + 1 << " (" << players[i].name << ")\n";
+
+        if (players[i].is_folded) {
+            cout << "        (FOLDED)\n\n";
+        } else {
+            vector<string> lines(7, "");
+            for (const auto& card : players[i].hand) {
+                string r = getRankString(card.rank);
+                string s = getSuitString(card.suit);
+
+                lines[0] += "┌─────────┐ ";
+                lines[1] += (r == "10") ? "│ 10      │ " : "│ " + r + "       │ ";
+                lines[2] += "│         │ ";
+                lines[3] += "│    " + s + "    │ ";
+                lines[4] += "│         │ ";
+                lines[5] += (r == "10") ? "│      10 │ " : "│       " + r + " │ ";
+                lines[6] += "└─────────┘ ";
+            }
+            for (const auto& line : lines) {
+                cout << "        " << line << "\n";
+            }
+            cout << "\n";
+        }
     }
 
-    return (choice == 'y' || choice == 'Y');
+    cout << "==========================================\n";
+    cout << ANSI_GREEN << " WINNER: PLAYER " << winner_id + 1 << " (" << players[winner_id].name << ")\n" << ANSI_RESET;
+    cout << ANSI_GREEN << " WINS " << pot << " CHIPS!\n" << ANSI_RESET;
+    cout << "==========================================\n\n";
+}
+
+// 显示单局结果（颜色区分胜负，阻塞等待按键）
+void UI::showResult(int player_id, int chips_won) {
+    cout << "\n==========================================\n";
+    cout << "               ROUND RESULT\n";
+    cout << "==========================================\n";
+
+    if (chips_won > 0) {
+        cout << ANSI_GREEN << " PLAYER " << player_id + 1 << " WON " << chips_won << " CHIPS!\n" << ANSI_RESET;
+    } else if (chips_won < 0) {
+        cout << ANSI_RED << " PLAYER " << player_id + 1 << " LOST " << -chips_won << " CHIPS.\n" << ANSI_RESET;
+    } else {
+        cout << " PLAYER " << player_id + 1 << " BROKE EVEN.\n";
+    }
+
+    cout << "==========================================\n";
+    cout << " Press any key to continue...\n";
+    cin.ignore(numeric_limits<streamsize>::max(), '\n'); // 清空缓冲区
+    cin.get(); // 阻塞等待按键
 }
