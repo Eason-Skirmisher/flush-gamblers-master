@@ -2,6 +2,7 @@
 #include <algorithm>   
 #include <random>       
 #include <ctime>   
+#include <chrono>
 
 Deck::Deck()
 {
@@ -11,11 +12,22 @@ Deck::Deck()
 // 洗牌：随机打乱剩余牌的顺序
 void Deck::shuffle()
 {
-    static std::mt19937 rng(std::time(nullptr));
-
-    std::shuffle(_cards.begin(), _cards.end(), rng);
+    // 多源种子混合
+    static std::random_device rd;
+    static std::mt19937_64 rng(
+        rd() ^                                                           // 硬件随机
+        std::chrono::steady_clock::now().time_since_epoch().count() ^    // 纳秒级时间
+        reinterpret_cast<std::uintptr_t>(&rng)                           // 内存地址随机化
+    );
+    
+    // Fisher-Yates 洗牌算法 - 保证完全均匀随机
+    for (int i = static_cast<int>(_cards.size()) - 1; i > 0; --i)
+    {
+        std::uniform_int_distribution<int> dist(0, i);
+        int j = dist(rng);
+        std::swap(_cards[i], _cards[j]);
+    }
 }
-
 Card Deck::draw()
 {
     Card topCard = _cards.back(); 
