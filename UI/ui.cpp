@@ -24,7 +24,7 @@ void UI::clearScreen() {
     #endif
 }
 
-static std::string getRankString(Rank rank) {
+std::string getRankString(Rank rank) {
     switch (rank) {
         case Rank::Ace: return "A";
         case Rank::King: return "K";
@@ -43,7 +43,7 @@ static std::string getRankString(Rank rank) {
     }
 }
 
-static std::string getSuitString(Suit suit) {
+std::string getSuitString(Suit suit) {
     switch (suit) {
         case Suit::Spades: return "♠";
         case Suit::Hearts: return "♥";
@@ -53,7 +53,7 @@ static std::string getSuitString(Suit suit) {
     }
 }
 
-static void UI::showWelcome() {
+void UI::showWelcome() {
     cout << CYAN;
     cout << R"( ______  _      _    _   _____  _    _           _____            __  __  ____   _       ______  _____    _____)" << endl;
 
@@ -86,7 +86,7 @@ static void UI::showWelcome() {
     cout << "Press any key to enter the game..." << endl;
 }
 
-static int UI::showMainMenu(){
+int UI::showMainMenu(){
     cout << "==========================================" << endl;
     cout << "             MAIN MENU                     " << endl;
     cout << "==========================================" << endl;
@@ -99,7 +99,7 @@ static int UI::showMainMenu(){
     return choice;
 }
 
-static void UI::displayTable(const Player players[], int current_player_id, int pot){
+void UI::displayTable(const Player players[], int current_player_id, int pot){
     clearScreen();
 
     cout << YELLOW << "\n================================================" << RESET << endl;
@@ -123,7 +123,7 @@ static void UI::displayTable(const Player players[], int current_player_id, int 
     cout << YELLOW << "================================================" << RESET << endl;
 }
 
-static void displayHandSelf(const Card hand[], bool show_all = true) {
+void UI::displayHandSelf(const Card hand[], bool show_all = true) {
     const int CARDS_PER_HAND = 3;
     std::vector<std::string> lines(7, "");
 
@@ -165,7 +165,7 @@ static void displayHandSelf(const Card hand[], bool show_all = true) {
     std::cout << "==========================================\n\n";
 }
 
-static void UI::displayHandOpponent(int player_id, bool folded) {
+void UI::displayHandOpponent(int player_id, bool folded) {
     std::cout << "Player " << player_id + 1 << ": ";
     
     if (folded) {
@@ -188,4 +188,63 @@ static void UI::displayHandOpponent(int player_id, bool folded) {
             std::cout << line << std::endl;
         }
     }
+}
+
+int UI::getPlayerAction(int player_id, int min_bet, int player_chips) {
+    int action;
+
+    cout << "\n==========================================" << endl;
+    cout << "          PLAYER " << player_id + 1 << " TURN" << endl;
+    cout << "==========================================" << endl;
+    cout << " Min Bet:    " << min_bet << " chips" << endl;
+    cout << " Your Chips: " << player_chips << " chips" << endl;
+    cout << "==========================================" << endl;
+    cout << " 1. Fold" << endl;
+    cout << " 2. Call (" << min_bet << " chips)" << endl;
+    cout << " 3. Raise" << endl;
+    cout << "==========================================" << endl;
+    cout << " Choose action: ";
+    cin >> action;
+
+    while (action < 1 || action > 3) {
+        cout << " Invalid input! Enter 1-3: ";
+        cin >> action;
+    }
+
+    return action;
+}
+
+int UI::getRaiseAmount(int min_raise, int max_raise) {
+    int amount;
+
+    cout << "\n==========================================" << endl;
+    cout << "              RAISE AMOUNT" << endl;
+    cout << "==========================================" << endl;
+    cout << " Range: " << min_raise << " ~ " << max_raise << " chips" << endl;
+    cout << " Enter amount: ";
+    cin >> amount;
+
+    while (amount < min_raise || amount > max_raise) {
+        cout << " Invalid! Enter " << min_raise << "-" << max_raise << ": ";
+        cin >> amount;
+    }
+
+    return amount;
+}
+
+bool UI::askContinue() {
+    char choice;
+
+    cout << "\n==========================================" << endl;
+    cout << "          CONTINUE THE GAME?" << endl;
+    cout << "==========================================" << endl;
+    cout << " Continue? (y/n): ";
+    cin >> choice;
+
+    while (choice != 'y' && choice != 'Y' && choice != 'n' && choice != 'N') {
+        cout << " Invalid input! Enter y/n: ";
+        cin >> choice;
+    }
+
+    return (choice == 'y' || choice == 'Y');
 }
