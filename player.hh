@@ -12,7 +12,7 @@ struct Player {
     std::string name;
     int chips;
     Hand hand;
-    bool is_giveup;
+    bool is_folded;
     int current_bet;
 
     bool is_lookcard;

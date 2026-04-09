@@ -18,6 +18,12 @@ public:
 
     friend std::ostream& operator<<(std::ostream& os, const Hand& hand);
 
+    // 获取第 index 张牌（只读）
+    const Card& getCard(int index) const { return _cards.at(index); }
+
+    // 清空手牌
+    void clear() { _cards.clear(); }
+
 private:
     std::vector<Card> _cards;
 };
