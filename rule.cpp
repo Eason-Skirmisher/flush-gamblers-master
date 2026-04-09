@@ -1,6 +1,7 @@
 #include "rule.hh"
 #include <vector>
 #include <string>
+#include <algorithm>
 
 using namespace std
 
@@ -53,66 +54,55 @@ static bool is_straight(const std::vector<Card>&hand)
     return normal || a23 || qka;
 }
 
-HandResult rule::evaluateHand(const std::vector<Card>&hand)
+HandResult rule::evaluateHand(const std::vector<Card>& hand)
 {
-    HandResult result{
-        std::vector<Card> sorted_hand=hand;
-        sorthand(sorted_hand);
-        int r0 = (int)sorted_hand[0].rank;
-    int r1 = (int)sorted_hand[1].rank;
-    int r2 = (int)sorted_hand[2].rank;
+    HandResult res{};
 
-    int s0 = (int)sorted_hand[0].suit;
-    int s1 = (int)sorted_hand[1].suit;
-    int s2 = (int)sorted_hand[2].suit;
+    vector<Card> sorted_hand = hand;
+    sort_Hand(sorted_hand);
 
-    // 存入比牌用的点数
-    res.first  = getCardValue(sorted_hand[0]);
-    res.second = getCardValue(sorted_hand[1]);
-    res.third  = getCardValue(sorted_hand[2]);
+    int r0 = cardvalue(sorted_hand[0]);
+    int r1 = cardvalue(sorted_hand[1]);
+    int r2 = cardvalue(sorted_hand[2]);
+
+    res.first  = r0;
+    res.second = r1;
+    res.third  = r2;
 
     bool leopard    = (r0 == r1 && r1 == r2);
     bool flush      = (s0 == s1 && s1 == s2);
-    bool straight   = isStraight(sorted_hand);
+    bool straight   = is_straight(sorted_hand);
     bool pair       = (r0 == r1) || (r1 == r2);
 
-    // 牌型优先级
-    if (leopard)         res.type = HandType::Leopard;
+    if (leopard)          res.type = HandType::Leopard;
     else if (straight && flush) res.type = HandType::StraightFlush;
     else if (flush)       res.type = HandType::Flush;
     else if (straight)    res.type = HandType::Straight;
     else if (pair)        res.type = HandType::Pair;
     else                  res.type = HandType::HighCard;
 
-    return result;
-    }
+    return res;
 }
+
+
 static int compareSameType(const HandResult& a, const HandResult& b) {
-    if (a.type == HandType::Leopard     ||
-        a.type == HandType::StraightFlush||
-        a.type == HandType::Flush       ||
-        a.type == HandType::Straight    ||
-        a.type == HandType::HighCard)
-    {
+    if (a.type != HandType::Pair) {
         if (a.third  != b.third)  return a.third > b.third ? 1 : -1;
         if (a.second != b.second) return a.second > b.second ? 1 : -1;
         if (a.first  != b.first)  return a.first > b.first ? 1 : -1;
         return 0;
     }
 
-    if (a.type == HandType::Pair) {
-        int pairA = (a.first == a.second) ? a.second : a.second;
-        int pairB = (b.first == b.second) ? b.second : b.second;
-        if (pairA != pairB) return pairA > pairB ? 1 : -1;
+    int pairA = (a.first == a.second) ? a.second : a.second;
+    int pairB = (b.first == b.second) ? b.second : b.second;
+    if (pairA != pairB) return pairA > pairB ? 1 : -1;
 
-        int singleA = (a.first == a.second) ? a.third : a.first;
-        int singleB = (b.first == b.second) ? b.third : b.first;
-        return singleA > singleB ? 1 : -1;
-    }
-    return 0;
+    int singleA = (a.first == a.second) ? a.third : a.first;
+    int singleB = (b.first == b.second) ? b.third : b.first;
+    return singleA > singleB ? 1 : -1;
 }
 
-// ====================== 比较玩家，返回赢家下标 ======================
+
 int rule::comparepalyer(const Player players[], const std::vector<int>& active_players) {
     if (active_players.empty()) return -1;
 
