@@ -3,8 +3,8 @@
 #include <iostream>
 #include <string>
 #include <vector>
-#include "../Card/card.hh"
-#include "../Player/player.hh"
+#include "Card.hh"
+#include "Player.hh"
 
 class UI {
 public:
