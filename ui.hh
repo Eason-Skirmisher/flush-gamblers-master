@@ -14,7 +14,9 @@ public:
 
     // 2. 游戏过程显示
     static void displayTable(const Player players[], int current_player_id, int pot); // 扩展pot参数并声明，贴合实际使用
-    static void displayHandSelf(const Card hand[], bool show_all = true);            // 显示自己的牌
+    //static void displayHandSelf(const Card hand[], bool show_all = true);     // 显示自己的牌
+    //更改
+    static void displayHandSelf(const Hand& hand, bool show_all = true);       
     static void displayHandOpponent(int player_id, bool folded);                     // 显示对手状态(弃牌/未弃牌)
 
     // 3. 交互输入
@@ -23,7 +25,9 @@ public:
     static bool askContinue();                                                       // 补充声明：询问是否继续游戏
 
     // 4. 结算显示
-    static void showShowdown(const Player players[], int winner_id, int pot);        // 扩展pot参数并声明，贴合实际使用
+    //static void showShowdown(const Player players[], int winner_id, int pot);        // 扩展pot参数并声明，贴合实际使用
+    //更改
+    static void showShowdown(const Player players[], int winner_id, int pot);
     static void showResult(int player_id, int chips_won);                            // 显示单局结果
 
 private:

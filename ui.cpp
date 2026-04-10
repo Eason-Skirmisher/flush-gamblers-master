@@ -117,18 +117,26 @@ void UI::displayTable(const Player players[], int current_player_id, int pot) {
 }
 
 // 显示自己的手牌（复用CARDS_PER_HAND常量，纯白色，排版美观）
-void UI::displayHandSelf(const Card hand[], bool show_all) {
+//void UI::displayHandSelf(const Card hand[], bool show_all) {
+//更改
+void UI::displayHandSelf(const Hand& hand, bool show_all){
     vector<string> lines(7, "");
 
     // 顶部标题框
     cout << "\n==========================================\n";
     cout << "              YOUR HAND\n";
     cout << "==========================================\n";
-
-    for (int i = 0; i < CARDS_PER_HAND; i++) { // 复用player.h的全局常量CARDS_PER_HAND
+    //i < CARDS_PER_HAND更改
+    for (int i = 0; i < hand.size(); i++) { // 复用player.h的全局常量CARDS_PER_HAND
+        //新增
+        const Card& card = hand.getCard(i);
         if (show_all) {
-            string r = getRankString(hand[i].rank);
-            string s = getSuitString(hand[i].suit);
+            // [!code ++] 通过 getCard() 获取 Card 引用，再调用 getRank()/getSuit()
+            const Card& card = hand.getCard(i);
+            string r = getRankString(card.getRank());
+            string s = getSuitString(card.getSuit());
+            //string r = getRankString(hand[i].rank);
+            //string s = getSuitString(hand[i].suit);
 
             lines[0] += "┌─────────┐ ";
             lines[1] += (r == "10") ? "│ 10      │ " : "│ " + r + "       │ ";
@@ -246,6 +254,7 @@ bool UI::askContinue() {
 }
 
 // 开牌阶段显示所有人牌面（扩展pot参数，纯白色，排版美观）
+//void UI::showShowdown(const Player players[], int winner_id, int pot) { 更改了！！！
 void UI::showShowdown(const Player players[], int winner_id, int pot) {
     clearScreen();
 
@@ -263,9 +272,14 @@ void UI::showShowdown(const Player players[], int winner_id, int pot) {
             cout << "        (FOLDED)\n\n";
         } else {
             vector<string> lines(7, "");
-            for (const auto& card : players[i].hand) {
-                string r = getRankString(card.rank);
-                string s = getSuitString(card.suit);
+            //for (const auto& card : players[i].hand) { 新增五行
+            const Hand& hand = players[i].hand;
+            for (int j = 0; j < hand.size(); j++) {
+                const Card& card = hand.getCard(j);
+                string r = getRankString(card.getRank());
+                string s = getSuitString(card.getSuit());
+                //string r = getRankString(card.rank);
+                //string s = getSuitString(card.suit);
 
                 lines[0] += "┌─────────┐ ";
                 lines[1] += (r == "10") ? "│ 10      │ " : "│ " + r + "       │ ";
@@ -306,4 +320,4 @@ void UI::showResult(int player_id, int chips_won) {
     cout << " Press any key to continue...\n";
     cin.ignore(numeric_limits<streamsize>::max(), '\n'); // 清空缓冲区
     cin.get(); // 阻塞等待按键
-}
+} 

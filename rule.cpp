@@ -1,291 +1,237 @@
 // rule.cpp
 #include "rule.hh"
+#include "player.hh"      // 需要 Player 结构体定义
 #include <algorithm>
 #include <vector>
 
-// ==================== 辅助排序 ====================
+using namespace std;
 
-void Rule::sortHand(std::vector<Card>& hand)
+// ==================== 辅助函数：获取牌的点数值（2-14）====================
+static int getCardValue(const Card& card)
 {
-    // 按点数从大到小排序
-    std::sort(hand.begin(), hand.end(),
-              [](const Card& a, const Card& b) {
-                  return a.getValue() > b.getValue();
-              });
+    switch (card.getRank())
+    {  
+        case Card::Rank::Two:   return 2;
+        case Card::Rank::Three: return 3;
+        case Card::Rank::Four:  return 4;
+        case Card::Rank::Five:  return 5;
+        case Card::Rank::Six:   return 6;
+        case Card::Rank::Seven: return 7;
+        case Card::Rank::Eight: return 8;
+        case Card::Rank::Nine:  return 9;
+        case Card::Rank::Ten:   return 10;
+        case Card::Rank::Jack:  return 11;
+        case Card::Rank::Queen: return 12;
+        case Card::Rank::King:  return 13;
+        case Card::Rank::Ace:   return 14;
+        default: return 0;
+    }
 }
 
-// ==================== 获取牌的点数值 ====================
-
-int Rule::getCardValue(const Card& card)
+// ==================== 辅助函数：获取花色的数值（用于比较）====================
+static int getSuitValue(const Card& card)
 {
-    return card.getValue();  // Card 类已有 getValue() 方法
+    switch (card.getSuit())
+    {
+        case Card::Suit::Spades:   return 4;   // 黑桃最大（可选）
+        case Card::Suit::Hearts:   return 3;
+        case Card::Suit::Diamonds: return 2;
+        case Card::Suit::Clubs:    return 1;
+        default: return 0;
+    }
+}
+
+// ==================== 排序手牌 ====================
+void Rule::sortHand(std::vector<Card>& hand)
+{
+    sort(hand.begin(), hand.end(), 
+        [](const Card& a, const Card& b) {
+            return getCardValue(a) > getCardValue(b);
+        });
 }
 
 // ==================== 比较两张牌 ====================
-
 bool Rule::isCardGreater(const Card& a, const Card& b)
 {
-    return a.getValue() > b.getValue();
+    int valA = getCardValue(a);
+    int valB = getCardValue(b);
+    
+    if (valA != valB) {
+        return valA > valB;
+    }
+    // 点数相同，比较花色
+    return getSuitValue(a) > getSuitValue(b);
 }
 
-// ==================== 判断是否为豹子 ====================
-
-bool Rule::isLeopard(const std::vector<Card>& hand)
+// ==================== 判断是否为顺子 ====================
+static bool isStraight(const std::vector<Card>& hand)
 {
-    if (hand.size() < 3) return false;
-    return (hand[0].getValue() == hand[1].getValue() &&
-            hand[1].getValue() == hand[2].getValue());
+    int v0 = getCardValue(hand[0]);
+    int v1 = getCardValue(hand[1]);
+    int v2 = getCardValue(hand[2]);
+    
+    // 普通顺子
+    if (v0 == v1 + 1 && v1 == v2 + 1) {
+        return true;
+    }
+    // 特殊情况：A, 2, 3（A=14, 2=2, 3=3）
+    if (v0 == 14 && v2 == 2 && v1 == 3) {
+        return true;
+    }
+    return false;
 }
 
 // ==================== 判断是否为同花 ====================
-
-bool Rule::isFlush(const std::vector<Card>& hand)
+static bool isFlush(const std::vector<Card>& hand)
 {
-    if (hand.size() < 3) return false;
     return (hand[0].getSuit() == hand[1].getSuit() &&
             hand[1].getSuit() == hand[2].getSuit());
 }
 
-// ==================== 判断是否为顺子 ====================
-
-bool Rule::isStraight(const std::vector<Card>& hand)
+// ==================== 判断是否为豹子 ====================
+static bool isLeopard(const std::vector<Card>& hand)
 {
-    if (hand.size() < 3) return false;
-    
-    // 获取三个点数
-    int v1 = hand[0].getValue();
-    int v2 = hand[1].getValue();
-    int v3 = hand[2].getValue();
-    
-    // 普通顺子：连续三个数
-    if (v1 == v2 + 1 && v2 == v3 + 1) {
-        return true;
-    }
-    
-    // 特殊情况：A, 2, 3（A=14, 2=2, 3=3，需要特殊处理）
-    if (v1 == 14 && v2 == 3 && v3 == 2) {
-        return true;
-    }
-    
-    return false;
+    return (getCardValue(hand[0]) == getCardValue(hand[1]) &&
+            getCardValue(hand[1]) == getCardValue(hand[2]));
 }
 
-// ==================== 判断是否为对子 ====================
-
-bool Rule::isPair(const std::vector<Card>& hand, int& pairValue, int& kicker)
+// ==================== 判断是否为对子，并返回对子值和单张值 ====================
+static bool isPair(const std::vector<Card>& hand, int& pairValue, int& kicker)
 {
-    if (hand.size() < 3) return false;
+    int v0 = getCardValue(hand[0]);
+    int v1 = getCardValue(hand[1]);
+    int v2 = getCardValue(hand[2]);
     
-    int v1 = hand[0].getValue();
-    int v2 = hand[1].getValue();
-    int v3 = hand[2].getValue();
-    
-    // 前两张是对子
-    if (v1 == v2) {
-        pairValue = v1;
-        kicker = v3;
-        return true;
-    }
-    // 后两张是对子
-    if (v2 == v3) {
-        pairValue = v2;
-        kicker = v1;
-        return true;
-    }
-    // 第一张和第三张是对子（理论上排序后不会出现，但保留检查）
-    if (v1 == v3) {
-        pairValue = v1;
+    if (v0 == v1) {
+        pairValue = v0;
         kicker = v2;
         return true;
     }
-    
+    if (v1 == v2) {
+        pairValue = v1;
+        kicker = v0;
+        return true;
+    }
     return false;
 }
 
-// ==================== 判断牌型（核心） ====================
-
+// ==================== 核心：判断牌型 ====================
 HandResult Rule::evaluateHand(const std::vector<Card>& hand)
 {
-    HandResult result;
+    HandResult res;
     
-    // 先复制并排序手牌（从大到小）
-    std::vector<Card> sortedHand = hand;
+    // 复制并排序
+    vector<Card> sortedHand = hand;
     sortHand(sortedHand);
     
-    bool isLeopardFlag = isLeopard(sortedHand);
-    bool isFlushFlag = isFlush(sortedHand);
-    bool isStraightFlag = isStraight(sortedHand);
+    // 获取点数
+    int v0 = getCardValue(sortedHand[0]);
+    int v1 = getCardValue(sortedHand[1]);
+    int v2 = getCardValue(sortedHand[2]);
     
-    // 1. 豹子（三张相同）
-    if (isLeopardFlag) {
-        result.type = HandType::Leopard;
-        result.points = sortedHand[0].getValue() * 10000;  // 豹子分数 = 点数 * 10000
-        result.compareValues = {sortedHand[0].getValue()};
-        return result;
-    }
-    
-    // 2. 同花顺
-    if (isFlushFlag && isStraightFlag) {
-        result.type = HandType::StraightFlush;
-        // 特殊处理 A,2,3 顺子
-        if (sortedHand[0].getValue() == 14 && 
-            sortedHand[1].getValue() == 3 && 
-            sortedHand[2].getValue() == 2) {
-            result.points = 3 * 1000;  // 最小的顺子
-            result.compareValues = {3};
-        } else {
-            result.points = sortedHand[0].getValue() * 1000;
-            result.compareValues = {sortedHand[0].getValue()};
-        }
-        return result;
-    }
-    
-    // 3. 金花（同花）
-    if (isFlushFlag) {
-        result.type = HandType::Flush;
-        result.points = 0;
-        result.compareValues = {
-            sortedHand[0].getValue(),
-            sortedHand[1].getValue(),
-            sortedHand[2].getValue()
-        };
-        return result;
-    }
-    
-    // 4. 顺子
-    if (isStraightFlag) {
-        result.type = HandType::Straight;
-        // 特殊处理 A,2,3 顺子
-        if (sortedHand[0].getValue() == 14 && 
-            sortedHand[1].getValue() == 3 && 
-            sortedHand[2].getValue() == 2) {
-            result.points = 3 * 100;
-            result.compareValues = {3};
-        } else {
-            result.points = sortedHand[0].getValue() * 100;
-            result.compareValues = {sortedHand[0].getValue()};
-        }
-        return result;
-    }
-    
-    // 5. 对子
+    // 获取花色信息
+    bool flush = isFlush(sortedHand);
+    bool straight = isStraight(sortedHand);
+    bool leopard = isLeopard(sortedHand);
     int pairValue, kicker;
-    if (isPair(sortedHand, pairValue, kicker)) {
-        result.type = HandType::Pair;
-        result.points = pairValue * 100 + kicker;
-        result.compareValues = {pairValue, kicker};
-        return result;
+    bool hasPair = isPair(sortedHand, pairValue, kicker);
+    
+    // 保存点数（从大到小）
+    res.first = v0;
+    res.second = v1;
+    res.third = v2;
+    res.isFlush = flush;
+    
+    // 判断牌型并计算综合分值
+    if (leopard) {
+        res.type = HandType::Leopard;
+        res.points = 1000000 + v0 * 10000;  // 豹子分 = 100万 + 点数*1万
+    }
+    else if (straight && flush) {
+        res.type = HandType::StraightFlush;
+        // 处理 A,2,3 顺子
+        if (v0 == 14 && v2 == 2) {
+            res.points = 800000 + 3 * 1000;  // 最小的顺子
+        } else {
+            res.points = 800000 + v0 * 1000;
+        }
+    }
+    else if (flush) {
+        res.type = HandType::Flush;
+        res.points = 600000 + v0 * 10000 + v1 * 100 + v2;
+    }
+    else if (straight) {
+        res.type = HandType::Straight;
+        if (v0 == 14 && v2 == 2) {
+            res.points = 400000 + 3 * 1000;
+        } else {
+            res.points = 400000 + v0 * 1000;
+        }
+    }
+    else if (hasPair) {
+        res.type = HandType::Pair;
+        res.points = 200000 + pairValue * 10000 + kicker;
+    }
+    else {
+        res.type = HandType::HighCard;
+        res.points = v0 * 10000 + v1 * 100 + v2;
     }
     
-    // 6. 散牌
-    result.type = HandType::HighCard;
-    result.points = 0;
-    result.compareValues = {
-        sortedHand[0].getValue(),
-        sortedHand[1].getValue(),
-        sortedHand[2].getValue()
-    };
-    return result;
+    return res;
 }
 
-// ==================== 比较两副散牌 ====================
-
-int Rule::compareHighCard(const std::vector<Card>& hand1,
-                          const std::vector<Card>& hand2)
+// ==================== 同牌型比较 ====================
+static int compareSameType(const HandResult& a, const HandResult& b)
 {
-    // 已经按从大到小排序
-    for (size_t i = 0; i < hand1.size(); ++i) {
-        if (hand1[i].getValue() > hand2[i].getValue()) {
-            return 1;  // hand1 赢
-        } else if (hand1[i].getValue() < hand2[i].getValue()) {
-            return -1; // hand2 赢
-        }
+    // 先比较综合分值
+    if (a.points != b.points) {
+        return a.points > b.points ? 1 : -1;
     }
+    
+    // 分值相同，比较花色（仅对散牌、同花）
+    if (a.type == HandType::HighCard || a.type == HandType::Flush) {
+        // 需要比较最大牌的花色（这里假设需要，实际扎金花通常不比分花色）
+        // 如果不需要花色比较，直接返回 0（平局）
+        return 0;  // 平局
+    }
+    
     return 0;  // 平局
 }
 
-// ==================== 比较多名玩家（PVP核心） ====================
-
+// ==================== 比较多名玩家 ====================
 int Rule::comparePlayers(const Player players[], 
                          const std::vector<int>& active_players)
 {
     if (active_players.empty()) return -1;
     if (active_players.size() == 1) return active_players[0];
     
-    int winner_id = active_players[0];
-    HandResult bestResult = evaluateHand(players[winner_id].hand);
+    int winner = active_players[0];
+    HandResult best = evaluateHand(players[winner].hand);
     
     for (size_t i = 1; i < active_players.size(); ++i)
     {
-        int current_id = active_players[i];
-        HandResult currentResult = evaluateHand(players[current_id].hand);
+        int idx = active_players[i];
+        HandResult curr = evaluateHand(players[idx].hand);
         
         // 先比较牌型
-        if (static_cast<int>(currentResult.type) > 
-            static_cast<int>(bestResult.type))
-        {
-            // 当前玩家牌型更大
-            winner_id = current_id;
-            bestResult = currentResult;
+        if (static_cast<int>(curr.type) > static_cast<int>(best.type)) {
+            best = curr;
+            winner = idx;
         }
-        else if (static_cast<int>(currentResult.type) == 
-                 static_cast<int>(bestResult.type))
-        {
-            // 牌型相同，比较具体点数
-            bool currentWins = false;
-            
-            switch (currentResult.type)
-            {
-                case HandType::Leopard:
-                case HandType::StraightFlush:
-                case HandType::Straight:
-                    // 比较最大点数
-                    if (currentResult.compareValues[0] > 
-                        bestResult.compareValues[0]) {
-                        currentWins = true;
-                    }
-                    break;
-                    
-                case HandType::Flush:
-                case HandType::HighCard:
-                    // 逐个比较点数
-                    for (size_t j = 0; j < currentResult.compareValues.size(); ++j)
-                    {
-                        if (currentResult.compareValues[j] > 
-                            bestResult.compareValues[j]) {
-                            currentWins = true;
-                            break;
-                        } else if (currentResult.compareValues[j] < 
-                                   bestResult.compareValues[j]) {
-                            break;
-                        }
-                    }
-                    break;
-                    
-                case HandType::Pair:
-                    // 先比对子，再比单张
-                    if (currentResult.compareValues[0] > 
-                        bestResult.compareValues[0]) {
-                        currentWins = true;
-                    } else if (currentResult.compareValues[0] == 
-                               bestResult.compareValues[0]) {
-                        if (currentResult.compareValues[1] > 
-                            bestResult.compareValues[1]) {
-                            currentWins = true;
-                        }
-                    }
-                    break;
-                    
-                default:
-                    break;
+        else if (static_cast<int>(curr.type) == static_cast<int>(best.type)) {
+            // 同牌型，比较点数
+            if (curr.points > best.points) {
+                best = curr;
+                winner = idx;
             }
-            
-            if (currentWins) {
-                winner_id = current_id;
-                bestResult = currentResult;
+            // 如果 points 也相同，再比较花色（可选）
+            else if (curr.points == best.points) {
+                // 比较最大牌的花色
+                // 获取最大牌的花色
+                // 这里简化处理：认为平局，保留原赢家
             }
         }
     }
     
-    return winner_id;
+    return winner;
 }

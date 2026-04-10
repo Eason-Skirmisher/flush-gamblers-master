@@ -10,6 +10,8 @@ UI ui;
 
 Game::Game() {
     init_player();
+    round_count = 0;
+    pot = 0;
 }
 
 void Game::init_player() {
@@ -217,11 +219,22 @@ void Game::bettingRound(int& current_bet) {
                 continue; 
             }
 
-            // 调用 Rule 的占位函数比牌（后续替换为真实实现）
-            //int result = Rule::compareHands(now->hand, target->hand);   // 假设规则模块提供此静态方法
-            // 如果没有，临时用 compareHandsTemp 占位：
-            int result = compareHandsTemp(now->hand, target->hand);
+            //------------------------------------
+            std::vector<Card> handNow, handTarget;
+            for (int i = 0; i < now->hand.size(); ++i) handNow.push_back(now->hand.getCard(i));
+            for (int i = 0; i < target->hand.size(); ++i) handTarget.push_back(target->hand.getCard(i));
+            
+            HandResult resNow = Rule::evaluateHand(handNow);
+            HandResult resTarget = Rule::evaluateHand(handTarget);
 
+            int result = 0;
+            if (resNow.points > resTarget.points)
+                result = 1;      // now 赢
+            else if (resNow.points < resTarget.points)
+                result = -1;     // target 赢
+            else
+                result = 0;      // 平局（极少见）
+            //------------------------------------------
             if (result > 0) {
                 target->is_folded = true;
                 std::cout << now->name << " wins the challenge! " << target->name << " is out.\n";
@@ -287,21 +300,14 @@ int Game::settleRound() {
     if(valid_players.size() == 1) {
         winner = valid_players[0];
     }
-    //未看
+    //未看---------------
     else {
-        int best_high = -1;
-        for (Player* p : valid_players) {
-            int max_val = 0;
-            for (int i = 0; i < p->hand.size(); ++i) {
-                int val = p->hand.getCard(i).getValue();
-                if (val > max_val) max_val = val;
-            }
-            if (max_val > best_high) {
-                best_high = max_val;
-                winner = p;
-            }
-        }
+        std::vector<int> active_ids;
+        for (Player* p : valid_players) active_ids.push_back(p->id);
+        int winner_id = Rule::comparePlayers(game_players.data(), active_ids);
+        winner = &game_players[winner_id];
     }
+
     winner->chips += pot;
     std::cout << "\n>>> " << winner->name << " wins the pot of " << pot << " chips!\n";
 
@@ -312,7 +318,7 @@ int Game::settleRound() {
 
 }
 
-//未看
+//未看------------------------
 void Game::showRanking() const {
     std::cout << "\n========== Final Ranking ==========\n";
     std::vector<Player> sorted = game_players;
