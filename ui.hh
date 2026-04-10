@@ -30,12 +30,11 @@ public:
     static void showShowdown(const Player players[], int winner_id, int pot);
     static void showResult(int player_id, int chips_won);                            // 显示单局结果
 
-private:
     // 工具方法：清屏（私有化，外部无需调用）
     static void clearScreen();
     // 工具方法：牌面转换（私有化，内部使用，对接2号cardToString前的兼容）
-    static std::string getRankString(Rank rank);
-    static std::string getSuitString(Suit suit);
+    static std::string getRank(Card::Rank rank);      
+    static std::string getSuitString(Card::Suit suit);
 };
 
 // 全局ANSI颜色常量（统一一套，无重复）

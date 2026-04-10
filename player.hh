@@ -2,7 +2,6 @@
 
 #include <string>
 #include "Hand.hh"
-#include "card.hh"
 
 const int TOTAL_PLAYERS = 4;
 const int CARDS_PER_HAND = 3;

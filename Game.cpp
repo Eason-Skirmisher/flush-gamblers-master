@@ -115,7 +115,7 @@ void Game::bettingRound(int& current_bet) {
     //------------------------------------------------------------------------
     for (auto& P : game_players) {
         //？push  back
-        if (P.is_folded) active_players.push_back(&P);
+        if (!P.is_folded) active_players.push_back(&P);
     }
 
     bool betting_done = false;
@@ -129,8 +129,8 @@ void Game::bettingRound(int& current_bet) {
         if (now->chips == 0 && now->current_bet == current_bet) { ++it; continue; }
 
         //？？？
-        UI::displayTable(game_players.data(), P.id, pot);
-        UI::displayHandSelf(P.hand, P.is_lookcard);
+        UI::displayTable(game_players.data(), now->id, pot);
+        UI::displayHandSelf(now->hand, now->is_lookcard);
 
         for (Player* other : active_players) {
                 if (other != now) {

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Card.hh"
+#include "card.hh"
 #include <vector>
 
 class Deck

@@ -1,6 +1,7 @@
 // rule.cpp
 #include "rule.hh"
-#include "player.hh"      // 需要 Player 结构体定义
+#include "player.hh"
+#include "Hand.hh"
 #include <algorithm>
 #include <vector>
 
@@ -33,12 +34,22 @@ static int getSuitValue(const Card& card)
 {
     switch (card.getSuit())
     {
-        case Card::Suit::Spades:   return 4;   // 黑桃最大（可选）
+        case Card::Suit::Spades:   return 4;   // 黑桃最大
         case Card::Suit::Hearts:   return 3;
         case Card::Suit::Diamonds: return 2;
         case Card::Suit::Clubs:    return 1;
         default: return 0;
     }
+}
+
+// ==================== 将 Hand 对象转换为 vector<Card> ====================
+static std::vector<Card> handToVector(const Hand& hand)
+{
+    std::vector<Card> cards;
+    for (int i = 0; i < hand.size(); ++i) {
+        cards.push_back(hand.getCard(i));
+    }
+    return cards;
 }
 
 // ==================== 排序手牌 ====================
@@ -190,8 +201,6 @@ static int compareSameType(const HandResult& a, const HandResult& b)
     
     // 分值相同，比较花色（仅对散牌、同花）
     if (a.type == HandType::HighCard || a.type == HandType::Flush) {
-        // 需要比较最大牌的花色（这里假设需要，实际扎金花通常不比分花色）
-        // 如果不需要花色比较，直接返回 0（平局）
         return 0;  // 平局
     }
     
@@ -199,19 +208,22 @@ static int compareSameType(const HandResult& a, const HandResult& b)
 }
 
 // ==================== 比较多名玩家 ====================
-int Rule::comparePlayers(const Player players[], 
-                         const std::vector<int>& active_players)
+int Rule::comparePlayers(const Player players[], const std::vector<int>& active_players)
 {
     if (active_players.empty()) return -1;
     if (active_players.size() == 1) return active_players[0];
     
     int winner = active_players[0];
-    HandResult best = evaluateHand(players[winner].hand);
+    // 修正：将 players[winner].hand 转换为 vector<Card>
+    std::vector<Card> winnerHand = handToVector(players[winner].hand);
+    HandResult best = evaluateHand(winnerHand);
     
     for (size_t i = 1; i < active_players.size(); ++i)
     {
         int idx = active_players[i];
-        HandResult curr = evaluateHand(players[idx].hand);
+        // 修正：将 players[idx].hand 转换为 vector<Card>
+        std::vector<Card> currHand = handToVector(players[idx].hand);
+        HandResult curr = evaluateHand(currHand);
         
         // 先比较牌型
         if (static_cast<int>(curr.type) > static_cast<int>(best.type)) {
@@ -227,7 +239,6 @@ int Rule::comparePlayers(const Player players[],
             // 如果 points 也相同，再比较花色（可选）
             else if (curr.points == best.points) {
                 // 比较最大牌的花色
-                // 获取最大牌的花色
                 // 这里简化处理：认为平局，保留原赢家
             }
         }
