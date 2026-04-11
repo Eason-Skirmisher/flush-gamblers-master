@@ -152,7 +152,7 @@ void UI::displayHandSelf(const Hand& hand, bool show_all) {
 
 // 显示对手状态（仅显示弃牌/未弃牌，不显示牌面，风格统一）
 void UI::displayHandOpponent(int player_id, bool folded) {
-    cout << "Player " << player_id + 1 << ": ";
+    cout << "Player " << player_id + 1 << ":\n";
 
     if (folded) {
         cout << ANSI_RED << "❌ Folded" << ANSI_RESET << endl;
