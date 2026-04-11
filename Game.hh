@@ -1,7 +1,7 @@
 #pragma once
 
-#include "card.hh"
-#include "player.hh"
+#include "Card.hh"
+#include "Player.hh"
 #include "Deck.hh"
 #include <vector>
 

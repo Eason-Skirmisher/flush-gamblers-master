@@ -1,6 +1,6 @@
 #include "Game.hh"
-#include "rule.hh"
-#include "ui.hh"
+#include "Rule.hh"
+#include "UI.hh"
 #include <iostream>
 #include <algorithm>
 //???

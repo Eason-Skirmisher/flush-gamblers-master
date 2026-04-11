@@ -19,11 +19,11 @@ set(CMAKE_CXX_FLAGS_RELEASE "-O3 -DNDEBUG")
 
 # 收集所有源文件
 set(SOURCES
-    card.cpp
-    hand.cpp
-    player.cpp
-    rule.cpp
-    ui.cpp
+    Card.cpp
+    Hand.cpp
+    Player.cpp
+    Rule.cpp
+    UI.cpp
     Game.cpp
     main.cpp
     Deck.cpp
@@ -31,11 +31,11 @@ set(SOURCES
 
 # 收集所有头文件（可选，用于 IDE 显示）
 set(HEADERS
-    card.hh
+    Card.hh
     Hand.hh
-    player.hh
-    rule.hh
-    ui.hh
+    Player.hh
+    Rule.hh
+    UI.hh
     Game.hh
     Deck.hh
 )

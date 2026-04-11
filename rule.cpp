@@ -1,6 +1,6 @@
 
-#include "rule.hh"
-#include "player.hh"
+#include "Rule.hh"
+#include "Player.hh"
 #include "Hand.hh"
 #include <algorithm>
 #include <vector>

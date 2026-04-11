@@ -1,4 +1,4 @@
-#include "card.hh"
+#include "Card.hh"
 #include <algorithm>
 
 Card::Card(Suit suit, Rank rank):

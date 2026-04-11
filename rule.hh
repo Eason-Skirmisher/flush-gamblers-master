@@ -1,8 +1,8 @@
 // rule.hh
 #pragma once
 
-#include "card.hh"
-#include "player.hh"
+#include "Card.hh"
+#include "Player.hh"
 #include <vector>
 
 // 牌型枚举（按大小排序）
