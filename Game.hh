@@ -18,6 +18,7 @@ private:
     int pot = 0;//??
     int round_count = 0;
     const int TOTAL_ROUNDS = 3;
+    const int MIN_BET = 100;
 
     void init_player();
     void playRound();

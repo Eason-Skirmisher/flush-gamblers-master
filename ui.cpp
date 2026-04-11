@@ -79,11 +79,12 @@ int UI::showMainMenu() {
 }
 
 // 显示牌桌状态（扩展pot参数，颜色区分关键信息）
-void UI::displayTable(const Player players[], int current_player_id, int pot) {
+void UI::displayTable(const Player players[], int current_player_id, int pot, int round_number) {
     clearScreen();
 
     cout << ANSI_YELLOW << "\n================================================" << ANSI_RESET << endl;
     cout << "        POKER TABLE | TOTAL POT: " << ANSI_GREEN << pot << " CHIPS" << ANSI_RESET << endl;
+    cout << "        ROUND: " << ANSI_BLUE << round_number << ANSI_RESET << endl; // 添加回合数显示
     cout << ANSI_YELLOW << "================================================" << ANSI_RESET << endl;
 
     for (int i = 0; i < TOTAL_PLAYERS; i++) { // 复用player.h的全局常量TOTAL_PLAYERS
@@ -116,19 +117,16 @@ void UI::displayHandSelf(const Hand& hand, bool show_all) {
         const Card& card = hand.getCard(i);
         if (show_all) {
             // 使用 stringstream 获取牌的显示
-            std::stringstream ss;
-            ss << card;
-            std::string card_display = ss.str();
-            
-            std::string suit_str = card_display.substr(0, 1);
-            std::string rank_str = card_display.substr(1);
+            const Card& card = hand.getCard(i);
+            string r = getRank(card.getRank());
+            string s = getSuitString(card.getSuit());
             
             lines[0] += "┌─────────┐ ";
-            lines[1] += (rank_str == "10") ? "│ 10      │ " : "│ " + rank_str + "       │ ";
+            lines[1] += (r == "10") ? "│ 10      │ " : "│ " + r + "       │ ";
             lines[2] += "│         │ ";
-            lines[3] += "│    " + suit_str + "    │ ";
+            lines[3] += "│    " + s + "    │ ";
             lines[4] += "│         │ ";
-            lines[5] += (rank_str == "10") ? "│      10 │ " : "│       " + rank_str + " │ ";
+            lines[5] += (r == "10") ? "│      10 │ " : "│       " + r + " │ ";
             lines[6] += "└─────────┘ ";
         } else {
             // 牌背面
@@ -260,12 +258,8 @@ void UI::showShowdown(const Player players[], int winner_id, int pot) {
             for (int j = 0; j < hand.size(); j++) {
                 const Card& card = hand.getCard(j);
                 
-                std::stringstream ss;
-                ss << card;
-                std::string card_display = ss.str();
-                
-                std::string suit_str = card_display.substr(0, 1);
-                std::string rank_str = card_display.substr(1);
+                std::string rank_str = getRank(card.getRank());
+                std::string suit_str = getSuitString(card.getSuit());
                 
                 lines[0] += "┌─────────┐ ";
                 lines[1] += (rank_str == "10") ? "│ 10      │ " : "│ " + rank_str + "       │ ";
@@ -307,3 +301,35 @@ void UI::showResult(int player_id, int chips_won) {
     cin.ignore(numeric_limits<streamsize>::max(), '\n'); // 清空缓冲区
     cin.get(); // 阻塞等待按键
 } 
+
+
+// 获取点数字符串
+std::string UI::getRank(Card::Rank rank) {
+    switch (rank) {
+        case Card::Rank::Ace: return "A";
+        case Card::Rank::King: return "K";
+        case Card::Rank::Queen: return "Q";
+        case Card::Rank::Jack: return "J";
+        case Card::Rank::Ten: return "10";
+        case Card::Rank::Nine: return "9";
+        case Card::Rank::Eight: return "8";
+        case Card::Rank::Seven: return "7";
+        case Card::Rank::Six: return "6";
+        case Card::Rank::Five: return "5";
+        case Card::Rank::Four: return "4";
+        case Card::Rank::Three: return "3";
+        case Card::Rank::Two: return "2";
+        default: return "?";
+    }
+}
+
+// 获取花色字符串
+std::string UI::getSuitString(Card::Suit suit) {
+    switch (suit) {
+        case Card::Suit::Spades: return "♠";
+        case Card::Suit::Hearts: return "♥";
+        case Card::Suit::Diamonds: return "♦";
+        case Card::Suit::Clubs: return "♣";
+        default: return "?";
+    }
+}

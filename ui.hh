@@ -13,7 +13,7 @@ public:
     static int showMainMenu();    // 显示主菜单，返回1(开始)/2(退出)
 
     // 2. 游戏过程显示
-    static void displayTable(const Player players[], int current_player_id, int pot); // 扩展pot参数并声明，贴合实际使用
+    static void displayTable(const Player players[], int current_player_id, int pot, int round_number); // 扩展pot参数并声明，贴合实际使用
     //static void displayHandSelf(const Card hand[], bool show_all = true);     // 显示自己的牌
     //更改
     static void displayHandSelf(const Hand& hand, bool show_all = true);       

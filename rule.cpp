@@ -121,13 +121,8 @@ static int compareSameType(const HandResult& a, const HandResult& b) {
 
 static std::vector<Card> handToVector(const Hand& hand) {
     std::vector<Card> cards;
-    // 假设 Hand 类有方法可以获取卡牌数量和卡牌
     for (int i = 0; i < hand.size(); i++) {
-        // 这里需要根据 Hand 类的实际实现来获取卡牌
-        // 假设 Hand 类有 getCard(int index) 方法
-        // cards.push_back(hand.getCard(i));
-        // 或者如果 Hand 类有 toVector() 方法
-        // return hand.toVector();
+        cards.push_back(hand.getCard(i));
     }
     return cards;
 }

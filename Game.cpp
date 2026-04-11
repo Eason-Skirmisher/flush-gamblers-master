@@ -18,10 +18,10 @@ void Game::init_player() {
     //为啥要clear，刚创建 里面不是控的吗
     game_players.clear();
     //push_back手动，emplace_back自动，创建+放入   都为末尾
-    game_players.emplace_back(0, "Akali", 10000000000);
-    game_players.emplace_back(1, "Jesko", 1000);
-    game_players.emplace_back(2, "Nancy", 1000);
-    game_players.emplace_back(3, "Eason", 1000);
+    game_players.emplace_back(0, "Akali", 2000);
+    game_players.emplace_back(1, "Jesko", 2000);
+    game_players.emplace_back(2, "Nancy", 2000);
+    game_players.emplace_back(3, "Eason", 2000);
 }
 
 //?????
@@ -129,7 +129,7 @@ void Game::bettingRound(int& current_bet) {
         if (now->chips == 0 && now->current_bet == current_bet) { ++it; continue; }
 
         //？？？
-        UI::displayTable(game_players.data(), now->id, pot);
+        UI::displayTable(game_players.data(), now->id, pot, round_count + 1);
         UI::displayHandSelf(now->hand, now->is_lookcard);
 
         for (Player* other : active_players) {
@@ -141,7 +141,8 @@ void Game::bettingRound(int& current_bet) {
             int to_call = current_bet - now->current_bet;
             if (to_call < 0) to_call = 0;
 
-            int action = UI::getPlayerAction(now->id, to_call, now->chips);  // 现在返回1-4
+            int min_bet = (to_call > 0) ? to_call : MIN_BET;
+            int action = UI::getPlayerAction(now->id, min_bet, now->chips);  // 现在返回1-4
 //---------------------------------------------------------------------------
         //弃牌
         if (action == 1) {
@@ -206,6 +207,7 @@ void Game::bettingRound(int& current_bet) {
             //？
             std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 
+            target_id -= 1;
             Player* target = nullptr;
             for (Player* p : active_players) {
                 if (p->id == target_id && p != now && !p->is_folded) {
