@@ -79,7 +79,7 @@ int UI::showMainMenu() {
 }
 
 // 显示牌桌状态（扩展pot参数，颜色区分关键信息）
-void UI::displayTable(const Player players[], int current_player_id, int pot, int round_number) {
+void UI::displayTable(const std::vector<Player>& players, int current_player_id, int pot, int round_number) {
     clearScreen();
 
     cout << ANSI_YELLOW << "\n================================================" << ANSI_RESET << endl;
@@ -87,10 +87,10 @@ void UI::displayTable(const Player players[], int current_player_id, int pot, in
     cout << "        ROUND: " << ANSI_BLUE << round_number << ANSI_RESET << endl; // 添加回合数显示
     cout << ANSI_YELLOW << "================================================" << ANSI_RESET << endl;
 
-    for (int i = 0; i < TOTAL_PLAYERS; i++) { // 复用player.h的全局常量TOTAL_PLAYERS
+    for (size_t i = 0; i < players.size(); i++) {
         cout << "PLAYER " << i+1 << " | " << ANSI_CYAN << players[i].name << ANSI_RESET;
 
-        if (i == current_player_id) {
+        if ((int)i == current_player_id) {
             cout << ANSI_BLUE << " (CURRENT TURN ⚡)" << ANSI_RESET;
         }
         if (players[i].is_folded) {
