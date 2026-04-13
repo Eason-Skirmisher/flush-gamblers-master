@@ -55,7 +55,6 @@ void UI::showWelcome() {
     cout << ANSI_RESET << endl;
 
     cout << "Press any key to enter the game..." << endl;
-    cin.ignore(numeric_limits<streamsize>::max(), '\n'); // 清空缓冲区
     cin.get(); // 阻塞等待按键
 }
 
