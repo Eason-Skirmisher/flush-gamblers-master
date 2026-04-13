@@ -1,5 +1,6 @@
 #include "UI.hh"
 #include "Card.hh"
+#include "Player.hh"
 #include <iostream>
 #include <vector>
 #include <limits> // 用于输入流缓冲区清空
@@ -87,7 +88,7 @@ void UI::displayTable(const std::vector<Player>& players, int current_player_id,
     cout << "        ROUND: " << ANSI_BLUE << round_number << ANSI_RESET << endl; // 添加回合数显示
     cout << ANSI_YELLOW << "================================================" << ANSI_RESET << endl;
 
-    for (size_t i = 0; i < players.size(); i++) {
+    for (size_t i = 0; i < players.size(); i++) { 
         // 使用玩家的id属性作为编号，而不是循环变量i
         cout << "PLAYER " << players[i].id + 1 << " | " << ANSI_CYAN << players[i].name << ANSI_RESET;
 
@@ -196,7 +197,7 @@ int UI::getPlayerAction(int player_id, int min_bet, int player_chips) {
     while (!(cin >> action) || action < 1 || action > 4) {
         cin.clear();
         cin.ignore(numeric_limits<streamsize>::max(), '\n');
-        cout << " Invalid input! Enter 1-3: ";
+        cout << " Invalid input! Enter 1-4: ";
     }
     return action;
 }
@@ -355,4 +356,81 @@ std::string UI::getSuitString(Card::Suit suit) {
         case Card::Suit::Clubs: return "♣";
         default: return "?";
     }
+}
+
+// 比牌对手选择（显示序号列表）
+int UI::selectOpponent(int current_id, const std::vector<Player*>& opponents) {
+    std::cout << "\n========== CHALLENGE OPPONENT ==========\n";
+    std::cout << "Remaining players:\n";
+    for (size_t i = 0; i < opponents.size(); ++i) {
+        std::cout << "  " << (i + 1) << ". " << opponents[i]->name 
+                  << "\n";
+    }
+    std::cout << "Enter the number of the player to challenge: ";
+    
+    int choice;
+    while (!(std::cin >> choice) || choice < 1 || choice > (int)opponents.size()) {
+        std::cin.clear();
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        std::cout << "Invalid input! Please enter a number between 1 and " << opponents.size() << ": ";
+    }
+    return choice - 1;  // 转换为索引
+}
+
+// 终极决战专用UI（华丽风格）
+void UI::showUltimateShowdown(const Player players[], const std::vector<Player*>& active_players, int winner_id, int pot) {
+    clearScreen();
+    
+    std::cout << ANSI_YELLOW << "\n================================================" << ANSI_RESET << std::endl;
+    std::cout << ANSI_RED << "            ★ ULTIMATE SHOWDOWN ★" << ANSI_RESET << std::endl;
+    std::cout << ANSI_YELLOW << "================================================" << ANSI_RESET << std::endl;
+    std::cout << "  Total Pot: " << ANSI_GREEN << pot << " chips" << ANSI_RESET << std::endl;
+    std::cout << ANSI_YELLOW << "================================================" << ANSI_RESET << std::endl;
+    
+    // 显示所有活跃玩家的手牌
+    for (Player* p : active_players) {
+        std::cout << "\n" << ANSI_CYAN << "PLAYER " << p->id + 1 << " (" << p->name << ")" << ANSI_RESET << std::endl;
+        
+        std::vector<std::string> lines(7, "");
+        const Hand& hand = p->hand;
+        for (int j = 0; j < hand.size(); ++j) {
+            const Card& card = hand.getCard(j);
+            std::string rank_str = getRank(card.getRank());
+            std::string suit_str = getSuitString(card.getSuit());
+            
+            lines[0] += "┌─────────┐ ";
+            lines[1] += (rank_str == "10") ? "│ 10      │ " : "│ " + rank_str + "       │ ";
+            lines[2] += "│         │ ";
+            lines[3] += "│    " + suit_str + "    │ ";
+            lines[4] += "│         │ ";
+            lines[5] += (rank_str == "10") ? "│      10 │ " : "│       " + rank_str + " │ ";
+            lines[6] += "└─────────┘ ";
+        }
+        for (const auto& line : lines) {
+            std::cout << "        " << line << "\n";
+        }
+        std::cout << std::endl;
+    }
+    
+    // 找到获胜者对象
+    const Player* winner = nullptr;
+    for (const Player& p : std::vector<Player>(players, players + 5)) { // 注意实际玩家数量为5
+        if (p.id == winner_id) {
+            winner = &p;
+            break;
+        }
+    }
+    
+    std::cout << ANSI_YELLOW << "================================================" << ANSI_RESET << std::endl;
+    if (winner) {
+        std::cout << ANSI_GREEN << "        WINNER: PLAYER " << winner->id + 1 << " (" << winner->name << ")" << ANSI_RESET << std::endl;
+        std::cout << ANSI_GREEN << "        WINS " << pot << " CHIPS!" << ANSI_RESET << std::endl;
+    } else {
+        std::cout << ANSI_RED << "        ERROR: Winner not found!" << ANSI_RESET << std::endl;
+    }
+    std::cout << ANSI_YELLOW << "================================================" << ANSI_RESET << std::endl;
+    
+    std::cout << "\nPress any key to continue...";
+    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+    std::cin.get();
 }

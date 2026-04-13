@@ -35,6 +35,12 @@ public:
     // 工具方法：牌面转换（私有化，内部使用，对接2号cardToString前的兼容）
     static std::string getRank(Card::Rank rank);      
     static std::string getSuitString(Card::Suit suit);
+
+    // 新增：比牌时显示对手列表并返回序号
+    static int selectOpponent(int current_id, const std::vector<Player*>& opponents);
+    
+    // 新增：终极决战专用UI
+    static void showUltimateShowdown(const Player players[], const std::vector<Player*>& active_players, int winner_id, int pot);
 };
 
 // 全局ANSI颜色常量（统一一套，无重复）

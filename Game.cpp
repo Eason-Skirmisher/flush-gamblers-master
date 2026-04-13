@@ -10,18 +10,16 @@ UI ui;
 
 Game::Game() {
     init_player();
-    round_count = 0;
     pot = 0;
 }
 
 void Game::init_player() {
-    //为啥要clear，刚创建 里面不是控的吗
     game_players.clear();
-    //push_back手动，emplace_back自动，创建+放入   都为末尾
     game_players.emplace_back(0, "Akali", 2000);
     game_players.emplace_back(1, "Jesko", 2000);
     game_players.emplace_back(2, "Nancy", 2000);
     game_players.emplace_back(3, "Eason", 2000);
+    game_players.emplace_back(4, "Kristenpire", 2000);  // 新增玩家
 }
 
 //?????
@@ -35,98 +33,100 @@ void Game::removeBrokePlayers() {
 
 void Game::run() {
     UI::showWelcome();
-
     int choice = UI::showMainMenu();
     if (choice == 2) {
         std::cout << "Exit Game, see you next time!\n";
         return;
     }
 
-    while (round_count < TOTAL_ROUNDS) {
-        UI::clearScreen();
-        std::cout << "\n===== Round " << (round_count + 1) << " / " << TOTAL_ROUNDS << " =====\n";
-        
-        removeBrokePlayers();
-        if (game_players.size() < 2) {
-            std::cout << "Not enough players to continue. Game over.\n";
-            break;
-        }
-
-        playRound();
-        round_count++;
-
-        if (round_count >= TOTAL_ROUNDS) {
-            std::cout << "\nAll " << TOTAL_ROUNDS << " rounds completed!\n";
-            break;
-        }
-
-        if (!UI::askContinue()) {
-            std::cout << "Game interrupted. Final ranking:\n";
-            break;
-        }
+    UI::clearScreen();
+    removeBrokePlayers();
+    if (game_players.size() < 2) {
+        std::cout << "Not enough players to continue. Game over.\n";
+        return;
     }
 
+    playRound();          // 单局完整游戏（发牌 + 三轮行动 + 结算）
     showRanking();
 }
 
+
 void Game::playRound() {
-    for (auto& P : game_players) {
-        //忘记了在哪里
-        P.resetRoundState();
+    // 重置所有玩家状态
+    for (auto& p : game_players) {
+        p.resetRoundState();
     }
-    //??? // 准备牌堆并发牌
+
+    // 发牌
     game_deck.reset();
     game_deck.shuffle();
-
-    //发牌函数，暂定，虚jesko修改
     for (auto& p : game_players) {
         for (int i = 0; i < CARDS_PER_HAND; ++i) {
             p.hand.addCard(game_deck.draw());
         }
+        p.is_lookcard = true;   // 默认看牌
     }
 
+    // 底注（每人100）
     pot = 0;
     int current_bet = 100;
-
-    //初始下底注阶段
     std::cout << "\n=== Ante Phase ===\n";
-    for (auto& P : game_players) {
-        if (P.chips >= current_bet) {
-            P.chips -= current_bet;
+    for (auto& p : game_players) {
+        if (p.chips >= current_bet) {
+            p.chips -= current_bet;
             pot += current_bet;
-            //???
-            P.current_bet = current_bet;
-            std::cout << P.name << " posts ante " << current_bet << "\n";
+            p.current_bet = current_bet;
+            std::cout << p.name << " posts ante " << current_bet << "\n";
+        } else {
+            std::cout << p.name << " doesn't have enough chips for ante!\n";
+            p.is_folded = true;
         }
     }
 
-    //so short??
-    bettingRound(current_bet);
+    // 三回合行动（每回合所有未弃牌玩家依次行动）
+    bettingRound(current_bet, 3);   // 最多3回合
 
-    settleRound();
-}
-
-void Game::bettingRound(int& current_bet) {
-    std::cout << "\n=== Betting Round ===\n";
-    
-    std::vector<Player*> active_players;
-    for (auto& P : game_players) {
-        if (!P.is_folded) active_players.push_back(&P);
+    // 检查剩余玩家数量
+    std::vector<Player*> active;
+    for (auto& p : game_players) {
+        if (!p.is_folded && p.chips > 0) active.push_back(&p);
     }
 
-    bool betting_done = false;
-    while (!betting_done) {
-        betting_done = true;
-        
-        for (auto it = active_players.begin(); it != active_players.end(); ) {
-            Player* now = *it;
-        
-            if (now->is_folded) { ++it; continue; }
-            if (now->chips == 0 && now->current_bet == current_bet) { ++it; continue; }
+    if (active.size() == 1) {
+        // 只剩一人，直接胜利
+        awardPotToWinner(active[0]);
+    } else if (active.size() > 1) {
+        // 多人存活，强制终极决战
+        ultimateShowdown();
+    }
+}
 
-            UI::displayTable(game_players, now->id, pot, round_count + 1);
+void Game::bettingRound(int& current_bet, int max_rounds) {
+    std::cout << "\n=== " << max_rounds << "-Round Betting Phase ===\n";
+
+    // 活跃玩家列表（指针，便于动态删除）
+    std::vector<Player*> active_players;
+    for (auto& p : game_players) {
+        if (!p.is_folded && p.chips > 0) active_players.push_back(&p);
+    }
+
+    for (int round = 0; round < max_rounds; ++round) {
+        if (active_players.size() <= 1) break;  // 已决出胜者
+
+        std::cout << "\n--- Round " << (round + 1) << " of " << max_rounds << " ---\n";
+
+        // 每回合按固定顺序行动（原玩家顺序）
+        std::vector<Player*> round_players = active_players; // 复制，防止迭代中删除影响遍历
+        for (Player* now : round_players) {
+            // 跳过已弃牌或已出局的玩家
+            if (now->is_folded) continue;
+            if (now->chips == 0 && now->current_bet == current_bet) continue;
+
+            // 显示牌桌信息
+            UI::displayTable(game_players, now->id, pot, round + 1);
             UI::displayHandSelf(now->hand, now->is_lookcard);
 
+            // 显示其他玩家状态
             for (Player* other : active_players) {
                 if (other != now) {
                     UI::displayHandOpponent(other->id, other->is_folded);
@@ -135,24 +135,19 @@ void Game::bettingRound(int& current_bet) {
 
             int to_call = current_bet - now->current_bet;
             if (to_call < 0) to_call = 0;
+            int min_bet = (to_call > 0) ? to_call : 100;
 
-            int min_bet = (to_call > 0) ? to_call : 100; // 当 to_call 为 0 时，使用最小下注 100
             int action = UI::getPlayerAction(now->id, min_bet, now->chips);
 
             // 弃牌
             if (action == 1) {
                 now->is_folded = true;
                 std::cout << now->name << " folds.\n";
-                it = active_players.erase(it);
-                
-                // ========== 关键修复：检查是否只剩一人 ==========
-                if (active_players.size() <= 1) {
-                    betting_done = true;
-                    break;  // 跳出 for 循环
-                }
+                // 从活跃列表中移除
+                active_players.erase(std::remove(active_players.begin(), active_players.end(), now), active_players.end());
+                if (active_players.size() <= 1) break;
                 continue;
             }
-            
             // 跟注
             else if (action == 2) {
                 if (to_call > 0) {
@@ -170,20 +165,17 @@ void Game::bettingRound(int& current_bet) {
                 } else {
                     std::cout << now->name << " checks.\n";
                 }
-                ++it;
             }
             // 加注
-            else if (action == 3) { 
+            else if (action == 3) {
                 if (now->bet_times >= 1) {
-                    std::cout << "You can only bet once per round!\n";
-                    ++it;
+                    std::cout << "You can only raise once per round!\n";
                     continue;
                 }
                 int min_raise = current_bet + 10;
                 int max_raise = now->chips;
                 if (max_raise < min_raise) {
                     std::cout << "Not enough chips to raise!\n";
-                    ++it;
                     continue;
                 }
                 int raise = UI::getRaiseAmount(min_raise, max_raise);
@@ -192,141 +184,127 @@ void Game::bettingRound(int& current_bet) {
                 now->current_bet += raise;
                 now->bet_times++;
                 current_bet = now->current_bet;
-                betting_done = false;
                 std::cout << now->name << " raises to " << current_bet << "\n";
-                ++it;
             }
-            // 比牌
+            // 比牌（增强版：显示列表，序号选择）
             else if (action == 4) {
-                std::cout << "Enter opponent ID to challenge: ";
-                int target_id;
-                std::cin >> target_id;
-                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-
-                Player* target = nullptr;
+                // 构建剩余玩家列表（排除自己）
+                std::vector<Player*> opponents;
                 for (Player* p : active_players) {
-                    if (p->id == target_id && p != now && !p->is_folded) {
-                        target = p;
-                        break;
-                    }
+                    if (p != now && !p->is_folded) opponents.push_back(p);
+                }
+                if (opponents.empty()) {
+                    std::cout << "No other players to challenge!\n";
+                    continue;
                 }
 
-                if (!target) {
-                    std::cout << "Invalid target! Please choose again.\n";
-                    ++it;
-                    continue; 
+                // 显示列表并获取选择
+                int target_idx = UI::selectOpponent(now->id, opponents);
+                if (target_idx < 0 || target_idx >= (int)opponents.size()) {
+                    std::cout << "Invalid selection, challenge cancelled.\n";
+                    continue;
                 }
+                Player* target = opponents[target_idx];
 
+                // 比牌逻辑
                 std::vector<Card> handNow, handTarget;
                 for (int i = 0; i < now->hand.size(); ++i) handNow.push_back(now->hand.getCard(i));
                 for (int i = 0; i < target->hand.size(); ++i) handTarget.push_back(target->hand.getCard(i));
-                
+
                 HandResult resNow = Rule::evaluateHand(handNow);
                 HandResult resTarget = Rule::evaluateHand(handTarget);
 
                 int result = 0;
                 if (resNow.points > resTarget.points) result = 1;
                 else if (resNow.points < resTarget.points) result = -1;
-                else result = 0;
 
                 if (result > 0) {
                     target->is_folded = true;
                     std::cout << now->name << " wins the challenge! " << target->name << " is out.\n";
-                    for (auto iter = active_players.begin(); iter != active_players.end(); ++iter) {
-                        if (*iter == target) {
-                            active_players.erase(iter);
-                            break;
-                        }
-                    }
+                    active_players.erase(std::remove(active_players.begin(), active_players.end(), target), active_players.end());
                 } else {
                     now->is_folded = true;
                     std::cout << target->name << " wins the challenge! " << now->name << " is out.\n";
-                    it = active_players.erase(it);
-                    
-                    // ========== 关键修复：检查是否只剩一人 ==========
-                    if (active_players.size() <= 1) {
-                        betting_done = true;
-                        break;
-                    }
-                    continue;
+                    active_players.erase(std::remove(active_players.begin(), active_players.end(), now), active_players.end());
+                    break;  // 当前玩家出局，跳出本轮循环
                 }
-                ++it;
+                if (active_players.size() <= 1) break;
             }
+        } // end for each player
 
-            // ========== 关键修复：每次循环后检查是否只剩一人 ==========
-            if (active_players.size() <= 1) {
-                betting_done = true;
-                break;
-            }
+        if (active_players.size() <= 1) break;
+    } // end for round
 
-            // 检查是否所有人都已跟平或全下
-            bool all_settled = true;
-            for (Player* p : active_players) {
-                if (!p->is_folded && p->chips > 0 && p->current_bet < current_bet) {
-                    all_settled = false;
-                    break;
-                }
-            }
-            if (all_settled) betting_done = true;
-        }
-        
-        // ========== 关键修复：while 循环外再检查一次 ==========
-        if (active_players.size() <= 1) {
-            break;
+    std::cout << "\n=== Betting Phase End ===\n";
+}
+
+//------------------------------------
+void Game::awardPotToWinner(Player* winner) {
+    if (!winner) return;
+    winner->chips += pot;
+    std::cout << "\n>>> " << winner->name << " wins the pot of " << pot << " chips!\n";
+    UI::showShowdown(game_players.data(), winner->id, pot);
+    pot = 0;
+}
+
+// 2. 多人比牌结算（替代原 settleRound，供 ultimateShowdown 调用）
+void Game::showdownAndAward() {
+    std::vector<Player*> active_players;
+    for (Player& p : game_players) {
+        if (!p.is_folded && p.chips > 0) {
+            active_players.push_back(&p);
         }
     }
     
-    // ========== 显示剩余玩家信息 ==========
-    std::cout << "\n=== Betting Round End ===\n";
-    for (Player* p : active_players) {
-        if (!p->is_folded) {
-            std::cout << p->name << " remains in the game.\n";
-        }
-    }
-}
-//------------------------------------
-int Game::settleRound() {
-    //创建的新类别，未弃牌人，即有效玩家
-    std::vector<Player*> valid_players;
-    for (Player& P : game_players) {
-        //筛选是否弃牌
-        if (!P.is_folded) {
-            //未弃牌的设置为有效玩家
-            valid_players.push_back(&P);
-        }
-    }
-
-    if (valid_players.empty()) {
+    if (active_players.empty()) {
         std::cout << "No active players left. Pot remains.\n";
         pot = 0;
-        return -1;   // 没有赢家，返回 -1 表示异常
+        return;
     }
-    //还要吗
-    //Rule rule;
-    //bet为上一次的底注，每一次加价必须高于底注
-    //int last_bet = 100;
-
-    Player* winner = nullptr;
-
-    if(valid_players.size() == 1) {
-        winner = valid_players[0];
+    
+    if (active_players.size() == 1) {
+        awardPotToWinner(active_players[0]);
+        return;
     }
-    //未看---------------
-    else {
-        std::vector<int> active_ids;
-        for (Player* p : valid_players) active_ids.push_back(p->id);
-        int winner_id = Rule::comparePlayers(game_players.data(), active_ids);
-        winner = &game_players[winner_id];
+    
+    // 多人比牌
+    std::vector<int> active_ids;
+    for (Player* p : active_players) {
+        active_ids.push_back(p->id);
+    }
+    
+    int winner_id = Rule::comparePlayers(game_players.data(), active_ids);
+    Player* winner = &game_players[winner_id];
+    awardPotToWinner(winner);
+}
+
+void Game::ultimateShowdown() {
+    std::vector<Player*> active;
+    for (auto& p : game_players) {
+        if (!p.is_folded && p.chips > 0) active.push_back(&p);
     }
 
+    if (active.size() <= 1) {
+        if (!active.empty()) {
+            active[0]->chips += pot;
+            UI::showShowdown(game_players.data(), active[0]->id, pot);
+        }
+        pot = 0;
+        return;
+    }
+
+    // 收集活跃玩家的ID
+    std::vector<int> active_ids;
+    for (Player* p : active) active_ids.push_back(p->id);
+
+    // 用规则比较所有存活玩家
+    int winner_id = Rule::comparePlayers(game_players.data(), active_ids);
+    Player* winner = &game_players[winner_id];
     winner->chips += pot;
-    std::cout << "\n>>> " << winner->name << " wins the pot of " << pot << " chips!\n";
 
-    UI::showShowdown(game_players.data(), winner->id, pot);
-
+    // 调用专门的终极决战UI
+    UI::showUltimateShowdown(game_players.data(), active, winner_id, pot);
     pot = 0;
-    return winner->id;   // 返回赢家id
-
 }
 
 //未看------------------------
