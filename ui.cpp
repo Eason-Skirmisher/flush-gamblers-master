@@ -88,9 +88,11 @@ void UI::displayTable(const std::vector<Player>& players, int current_player_id,
     cout << ANSI_YELLOW << "================================================" << ANSI_RESET << endl;
 
     for (size_t i = 0; i < players.size(); i++) {
-        cout << "PLAYER " << i+1 << " | " << ANSI_CYAN << players[i].name << ANSI_RESET;
+        // 使用玩家的id属性作为编号，而不是循环变量i
+        cout << "PLAYER " << players[i].id + 1 << " | " << ANSI_CYAN << players[i].name << ANSI_RESET;
 
-        if ((int)i == current_player_id) {
+        // 使用玩家的id属性来判断是否是当前回合的玩家
+        if (players[i].id == current_player_id) {
             cout << ANSI_BLUE << " (CURRENT TURN ⚡)" << ANSI_RESET;
         }
         if (players[i].is_folded) {
@@ -247,39 +249,60 @@ void UI::showShowdown(const Player players[], int winner_id, int pot) {
     cout << " Pot: " << pot << " chips\n";
     cout << "==========================================\n\n";
     
+    // 存储已显示的玩家ID，避免重复显示
+    bool displayed_players[TOTAL_PLAYERS] = {false};
+    
+    // 显示所有玩家的手牌
     for (int i = 0; i < TOTAL_PLAYERS; i++) {
-        cout << "PLAYER " << i + 1 << " (" << players[i].name << ")\n";
-        
-        if (players[i].is_folded) {
-            cout << "        (FOLDED)\n\n";
-        } else {
-            vector<string> lines(7, "");
-            const Hand& hand = players[i].hand;
-            for (int j = 0; j < hand.size(); j++) {
-                const Card& card = hand.getCard(j);
-                
-                std::string rank_str = getRank(card.getRank());
-                std::string suit_str = getSuitString(card.getSuit());
-                
-                lines[0] += "┌─────────┐ ";
-                lines[1] += (rank_str == "10") ? "│ 10      │ " : "│ " + rank_str + "       │ ";
-                lines[2] += "│         │ ";
-                lines[3] += "│    " + suit_str + "    │ ";
-                lines[4] += "│         │ ";
-                lines[5] += (rank_str == "10") ? "│      10 │ " : "│       " + rank_str + " │ ";
-                lines[6] += "└─────────┘ ";
+        // 检查玩家是否有效（ID在有效范围内）
+        if (players[i].id >= 0 && players[i].id < TOTAL_PLAYERS && !displayed_players[players[i].id]) {
+            displayed_players[players[i].id] = true;
+            
+            cout << "PLAYER " << players[i].id + 1 << " (" << players[i].name << ")\n";
+            
+            if (players[i].is_folded) {
+                cout << "        (FOLDED)\n\n";
+            } else {
+                vector<string> lines(7, "");
+                const Hand& hand = players[i].hand;
+                for (int j = 0; j < hand.size(); j++) {
+                    const Card& card = hand.getCard(j);
+                    
+                    std::string rank_str = getRank(card.getRank());
+                    std::string suit_str = getSuitString(card.getSuit());
+                    
+                    lines[0] += "┌─────────┐ ";
+                    lines[1] += (rank_str == "10") ? "│ 10      │ " : "│ " + rank_str + "       │ ";
+                    lines[2] += "│         │ ";
+                    lines[3] += "│    " + suit_str + "    │ ";
+                    lines[4] += "│         │ ";
+                    lines[5] += (rank_str == "10") ? "│      10 │ " : "│       " + rank_str + " │ ";
+                    lines[6] += "└─────────┘ ";
+                }
+                for (const auto& line : lines) {
+                    cout << "        " << line << "\n";
+                }
+                cout << "\n";
             }
-            for (const auto& line : lines) {
-                cout << "        " << line << "\n";
-            }
-            cout << "\n";
         }
     }
     
-    cout << "==========================================\n";
-    cout << ANSI_GREEN << " WINNER: PLAYER " << winner_id + 1 << " (" << players[winner_id].name << ")\n" << ANSI_RESET;
-    cout << ANSI_GREEN << " WINS " << pot << " CHIPS!\n" << ANSI_RESET;
-    cout << "==========================================\n\n";
+    // 找到获胜者
+    int winner_index = -1;
+    for (int i = 0; i < TOTAL_PLAYERS; i++) {
+        if (players[i].id == winner_id) {
+            winner_index = i;
+            break;
+        }
+    }
+    
+    // 显示获胜者信息
+    if (winner_index != -1) {
+        cout << "==========================================\n";
+        cout << ANSI_GREEN << " WINNER: PLAYER " << players[winner_index].id + 1 << " (" << players[winner_index].name << ")\n" << ANSI_RESET;
+        cout << ANSI_GREEN << " WINS " << pot << " CHIPS!\n" << ANSI_RESET;
+        cout << "==========================================\n\n";
+    }
 }
 
 // 显示单局结果（颜色区分胜负，阻塞等待按键）
