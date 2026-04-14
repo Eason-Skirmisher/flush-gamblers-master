@@ -13,17 +13,24 @@ public:
     void run();
 
 private:
-    std::vector<Player> game_players;//声明game_players只能用来装<Player>里面的对象！所以一出现game_player则会自动调用player里面的内容
-    Deck game_deck;//??
-    int pot = 0;//??
-    const int MIN_BET = 100;
-
-    void init_player();                    // 添加 Kristenpire
-    void playRound();                      // 重写：单局发牌 + 三回合行动 + 结算
-    void bettingRound(int& current_bet, int max_rounds); // 新增：三回合制下注轮
-    void ultimateShowdown();               // 新增：终极决战
-    void awardPotToWinner(Player* winner);  // 新增：更清晰的语义
-    void showdownAndAward();
-    void showRanking() const;
+    std::vector<Player> original_players;  // 保存初始玩家状态
+    std::vector<Player> game_players;      // 当前大局的玩家
+    Deck game_deck;
+    int session_count = 0;                 // 当前大局数（1-3）
+    int pot = 0;
+    
+    const int TOTAL_SESSIONS = 3;          // 总共3大局
+    const int ROUNDS_PER_SESSION = 3;      // 每大局3小局
+    
+    void init_player();
+    void resetForNewSession();              // 重置玩家状态（恢复筹码）
+    void playSession();                     // 进行一大局（3小局）
+    void playRound();                       // 进行一小局
+    void bettingRound(int& current_bet, int max_rounds);
+    void ultimateShowdown();
+    void showSessionRanking() const;        // 每大局结束显示排名
+    void showFinalRanking() const;          // 最终排名
     void removeBrokePlayers();
+    void savePlayerStates();                // 保存初始状态
+    void restorePlayerStates();             // 恢复初始状态（新大局开始时）
 };

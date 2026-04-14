@@ -53,8 +53,8 @@ A is the highest single card.
 | :--- | :--- | :--- |
 | **Eason (刘奕博)** | UI 交互 | 负责所有控制台界面绘制、玩家输入接收、美化显示逻辑，调试代码。 |
 | | UI & Interaction | Handles all console rendering, player input collection, and visual logic, Debug code. |
-| **Jesko (张效通)** | 卡牌&核心逻辑优化 | 负责牌库生成、洗牌算法、发牌逻辑、牌面格式化；辅助实现游戏行为逻辑、行为优化、UI优化、调试代码。 |
-| | Card System | Manages deck generation, shuffling algorithms, dealing logic, and card formatting; implements core game logic, behavior optimization, UI optimization, and debugging. |
+| **Jesko (张效通)** | 卡牌&核心逻辑优化 | 负责牌库生成、洗牌算法、牌面格式化；辅助实现游戏行为逻辑、行为优化、UI优化、游戏内容更新、调试代码。 |
+| | Card System | Manages deck generation, shuffling algorithms and card formatting; implements core game logic, behavior optimization, UI optimization, game content update, and debugging. |
 | **Nancy (张慧珍)** | 规则算法 | 负责判定牌型、编写比大小逻辑、筛选最终赢家。 |
 | | Rule Algorithm | Implements hand evaluation, comparison logic, and determines the final winner. |
 | **Akali (王恩奇)** | 主控与数据 | 负责玩家数据结构、PVP 下注流程、主函数串联、CMake 配置、错误处理。 |

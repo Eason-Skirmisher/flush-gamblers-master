@@ -17,6 +17,73 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_RELEASE ${PROJECT_SOURCE_DIR})
 set(CMAKE_CXX_FLAGS_DEBUG "-g -O0 -Wall -Wextra")
 set(CMAKE_CXX_FLAGS_RELEASE "-O3 -DNDEBUG")
 
+add_compile_definitions(_ENABLE_UTF8_SUPPORT)
+
+if(MSVC)
+    # MSVC 编译器 UTF-8 设置
+    # /utf-8: 设置源字符集和执行字符集为 UTF-8
+    # /source-charset:utf-8: 源文件编码
+    # /execution-charset:utf-8: 执行字符集编码
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /utf-8")
+    
+    # 或者分开设置
+    # add_compile_options(/source-charset:utf-8)
+    # add_compile_options(/execution-charset:utf-8)
+    
+    # 控制台输出 UTF-8 支持
+    add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
+    add_compile_definitions(_UNICODE UNICODE)
+    
+elseif(APPLE)
+    # macOS 默认使用 UTF-8，无需额外设置
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -Wextra")
+    
+elseif(UNIX)
+    # Linux 默认使用 UTF-8
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -Wextra")
+endif()
+
+# ========== 平台检测和适配 ==========
+if(MSVC)
+    message(STATUS "Building with MSVC (Visual Studio) - UTF-8 encoding enabled")
+    
+    # 启用多线程编译
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /MP")
+    
+    # 调试信息格式
+    if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+        set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /Zi /Od")
+    else()
+        set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /O2")
+    endif()
+    
+elseif(APPLE)
+    message(STATUS "Building on macOS - UTF-8 encoding")
+    
+    if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+        set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -g -O0")
+    else()
+        set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O2")
+    endif()
+    
+    # 设置 macOS 最低版本
+    set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Minimum OS X deployment version")
+    
+elseif(UNIX AND NOT APPLE)
+    message(STATUS "Building on Linux/Unix - UTF-8 encoding")
+    
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -pthread")
+    
+    if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+        set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -g -O0")
+    else()
+        set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O2")
+    endif()
+    
+else()
+    message(WARNING "Unknown platform, using default settings")
+endif()
+
 # 收集所有源文件
 set(SOURCES
     Card.cpp
