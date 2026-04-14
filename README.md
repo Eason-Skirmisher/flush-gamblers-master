@@ -18,7 +18,17 @@ This project is a C++ console-based multiplayer card game. It strictly follows t
 
 ### 核心机制 (Core Mechanics)
 - **牌型大小 (Hand Rankings):** 豹子 (Leopard) > 顺金 (Straight Flush) > 金花 (Flush) > 顺子 (Straight) > 对子 (Pair) > 单张 (High Card).
-- **游戏流程 (Flow):** 发牌 (Deal) → 轮流下注 (Betting Rounds) → 开牌比大小 (Showdown) → 结算 (Payout).
+- **游戏流程 (Flow):** 游戏共三局，每一局共三个轮次。游戏开局每位玩家会获得三张手牌，同时在每小局的最开始自动下注100￥进入底池，然后按照顺序依次行动，每位玩家每一轮具有一次行动机会（默认可以看到自己的手牌），分别是1.弃牌2.跟注（若为一号玩家，选择跟注则默认为100的底注）3.加注4.向某位玩家发起决斗。（败者将暂时离开本局游戏）
+在三轮结束后，如果场上玩家存活数大于1，则自动触发最终比牌，牌型最大的玩家获得底池里的所有筹码。再游戏的末尾，我们将根据筹码进行排名。
+- **Game Flow：The game consists of 3 full rounds, with each round containing 3 turns.
+At the start of the game, each player receives 3 hand cards. At the beginning of each sub-round, every player automatically bets ¥100 into the pot. Players then take action in sequence, with each player getting one action opportunity per turn (players can view their own hand cards by default). The available actions are:
+Fold
+Call (if you are the first player, choosing Call defaults to the base bet of 100)
+Raise
+Challenge a duel against another player (the loser will sit out the current round temporarily)
+After the 3 turns end, if more than one player remains in play, a final showdown is triggered automatically. The player with the strongest hand ranking wins all the chips in the pot.
+At the end of the game, players will be ranked according to their total chips.
+
 - **特色 (Features):** 仅展示自己的牌 (Hide Opponents' Cards)，PVP 专属交互界面。
 ---
 - **1. 豹子 (Leopard)**
@@ -60,3 +70,12 @@ A is the highest single card.
 | **Akali (王恩奇)** | 主控与数据 | 负责玩家数据结构、PVP 下注流程、主函数串联、CMake 配置、错误处理。 |
 | | Main Control | Manages player data, PVP betting flow, main function integration, CMake setup, and error handling. |
 
+注意事项：
+1.当你筹码为0时，即使你赢得了本局游戏，你也会被踢出，因为我们并不提倡all in，小赌怡情，大赌伤身。这是本游戏为赌徒做的惩罚彩蛋！
+2.当你的筹码小于上一位玩家的跟注时，你无法选择加注，如果你非要选择加注，那么将跳过你的回合，这是对笨蛋的惩罚！若你选择跟注，你将自动all in，但是即使你获胜，也会输掉比赛，拿不到筹码。原因可见1.
+3.本游戏最终解释权归Team Flush-gamblers所有。
+
+Warning：
+If your chips reach 0, you will be eliminated even if you win the current round. We do not encourage all-in play — small gambling is for fun, while excessive betting harms oneself. This is a penalty Easter egg in the game for reckless gamblers.
+If your chips are less than the previous player’s call amount, you are not allowed to raise. If you insist on choosing to raise, your turn will be skipped as a penalty for foolish play. If you choose to call, you will automatically go all-in. However, even if you win the showdown, you will still lose the round and receive no chips — see Note 1 for the reason.
+Team Flush-gamblers reserves the final right of interpretation for this game
