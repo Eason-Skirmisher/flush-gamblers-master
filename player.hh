@@ -3,7 +3,7 @@
 #include <string>
 #include "Hand.hh"
 
-const int TOTAL_PLAYERS = 4;
+const int TOTAL_PLAYERS = 5;
 const int CARDS_PER_HAND = 3;
 
 struct Player 
