@@ -18,13 +18,13 @@ This project is a C++ console-based multiplayer card game. It strictly follows t
 
 ### 核心机制 (Core Mechanics)
 - **牌型大小 (Hand Rankings):** 豹子 (Leopard) > 顺金 (Straight Flush) > 金花 (Flush) > 顺子 (Straight) > 对子 (Pair) > 单张 (High Card).
-- **游戏流程 (Flow):** 游戏共三局，每一局共三个轮次。游戏开局每位玩家会获得三张手牌，同时在每小局的最开始自动下注100￥进入底池，然后按照顺序依次行动，每位玩家每一轮具有一次行动机会（默认可以看到自己的手牌），分别是1.弃牌2.跟注（若为一号玩家，选择跟注则默认为100的底注）3.加注4.向某位玩家发起决斗。（败者将暂时离开本局游戏）
+- **游戏流程 (Flow):** 游戏共三局，每一局共三个轮次。游戏开局每位玩家会获得三张手牌，同时在每小局的最开始自动下注100￥进入底池，然后按照顺序依次行动，每位玩家每一轮具有一次行动机会（默认可以看到自己的手牌），分别是1.弃牌2.跟注（若场上并未有玩家加注，则跟注则默认过牌，并不会扣除）3.加注（若有玩家选择加注，后面的玩家方可正常跟注）4.向某位玩家发起决斗。（败者将暂时离开本局游戏）
 在三轮结束后，如果场上玩家存活数大于1，则自动触发最终比牌，牌型最大的玩家获得底池里的所有筹码。再游戏的末尾，我们将根据筹码进行排名。
 - **Game Flow：The game consists of 3 full rounds, with each round containing 3 turns.
-At the start of the game, each player receives 3 hand cards. At the beginning of each sub-round, every player automatically bets ¥100 into the pot. Players then take action in sequence, with each player getting one action opportunity per turn (players can view their own hand cards by default). The available actions are:
+At the start of the game, each player receives 3 hand cards. At the beginning of each sub-round, every player automatically bets ¥100 into the pot. Players then take action in sequence, with each player getting one action opportunity per turn (default view their own hand cards). The available actions are:
 Fold
-Call (if you are the first player, choosing Call defaults to the base bet of 100)
-Raise
+Call (If no player has raised in the current round, a call will be treated as a check by default, and no additional chips will be deducted.)
+Raise (If a player has raised in the current round, other players can raise or call.)
 Challenge a duel against another player (the loser will sit out the current round temporarily)
 After the 3 turns end, if more than one player remains in play, a final showdown is triggered automatically. The player with the strongest hand ranking wins all the chips in the pot.
 At the end of the game, players will be ranked according to their total chips.
