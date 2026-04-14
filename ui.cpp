@@ -55,7 +55,7 @@ void UI::showWelcome() {
                                           )" << endl;
     cout << ANSI_RESET << endl;
 
-    cout << "Press any key to enter the game..." << endl;
+    cout << "Press enter to start..." << endl;
     cin.get(); // 阻塞等待按键
 }
 
