@@ -1,4 +1,5 @@
 #include "UI.hh"
+#include "handhelper.hh" 
 #include "Card.hh"
 #include "Player.hh"
 #include <iostream>
@@ -116,10 +117,10 @@ void UI::displayHandSelf(const Hand& hand, bool show_all) {
     cout << "==========================================\n";
     
     for (int i = 0; i < hand.size(); i++) {
-        const Card& card = hand.getCard(i);
+        const Card& card = getCard(hand, i);
         if (show_all) {
             // 使用 stringstream 获取牌的显示
-            const Card& card = hand.getCard(i);
+            const Card& card = getCard(hand, i);
             string r = getRank(card.getRank());
             string s = getSuitString(card.getSuit());
             
@@ -266,7 +267,7 @@ void UI::showShowdown(const Player players[], int winner_id, int pot) {
                 vector<string> lines(7, "");
                 const Hand& hand = players[i].hand;
                 for (int j = 0; j < hand.size(); j++) {
-                    const Card& card = hand.getCard(j);
+                    const Card& card = getCard(hand, j);
                     
                     std::string rank_str = getRank(card.getRank());
                     std::string suit_str = getSuitString(card.getSuit());
@@ -393,7 +394,7 @@ void UI::showUltimateShowdown(const Player players[], const std::vector<Player*>
         std::vector<std::string> lines(7, "");
         const Hand& hand = p->hand;
         for (int j = 0; j < hand.size(); ++j) {
-            const Card& card = hand.getCard(j);
+            const Card& card = getCard(hand, j);
             std::string rank_str = getRank(card.getRank());
             std::string suit_str = getSuitString(card.getSuit());
             

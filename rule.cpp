@@ -1,7 +1,6 @@
-
 #include "Rule.hh"
 #include "Player.hh"
-#include "Hand.hh"
+#include "handhelper.hh"
 #include <algorithm>
 #include <vector>
 #include <string> 
@@ -122,7 +121,7 @@ static int compareSameType(const HandResult& a, const HandResult& b) {
 static std::vector<Card> handToVector(const Hand& hand) {
     std::vector<Card> cards;
     for (int i = 0; i < hand.size(); i++) {
-        cards.push_back(hand.getCard(i));
+        cards.push_back(getCard(hand, i));
     }
     return cards;
 }

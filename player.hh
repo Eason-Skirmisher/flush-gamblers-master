@@ -1,7 +1,7 @@
 #pragma once//保护头文件
 
 #include <string>
-#include "Hand.hh"
+#include "handhelper.hh"
 
 const int TOTAL_PLAYERS = 5;
 const int CARDS_PER_HAND = 3;

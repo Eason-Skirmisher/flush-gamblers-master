@@ -1,5 +1,6 @@
 // Game.cpp
 #include "Game.hh"
+#include "handhelper.hh" 
 #include "Rule.hh"
 #include "UI.hh"
 #include <iostream>
@@ -32,7 +33,7 @@ void Game::resetForNewSession() {
     // 只重置本轮状态，不清空筹码
     for (auto& p : game_players) {
         p.resetRoundState();  // 重置弃牌状态、下注额等，但筹码不变
-        p.hand.clear();       // 清空手牌
+        clear(p.hand);       // 清空手牌
     }
 }
 
@@ -298,8 +299,8 @@ void Game::bettingRound(int& current_bet, int max_rounds) {
                 Player* target = opponents[choice - 1];
                 
                 std::vector<Card> handNow, handTarget;
-                for (int i = 0; i < now->hand.size(); ++i) handNow.push_back(now->hand.getCard(i));
-                for (int i = 0; i < target->hand.size(); ++i) handTarget.push_back(target->hand.getCard(i));
+                for (int i = 0; i < now->hand.size(); ++i) handNow.push_back(getCard(now->hand, i));
+                for (int i = 0; i < target->hand.size(); ++i) handTarget.push_back(getCard(target->hand, i));
                 
                 HandResult resNow = Rule::evaluateHand(handNow);
                 HandResult resTarget = Rule::evaluateHand(handTarget);
